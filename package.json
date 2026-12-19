@@ -1,6 +1,6 @@
 {
-  "name": "guard-browser-extension",
-  "description": "A browser extension to detect deepfakes and any other visual content you choose to filter out, right on the webpage.",
+  "name": "elhio-browser-extension",
+  "description": "A browser extension that lets you detect deepfakes and filter unwanted media content right on the webpage with Elhio",
   "author": "Elhio <hello@elhio.com>",
   "homepage": "https://elhio.com",
   "private": true,
@@ -48,6 +48,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.3",
     "globals": "^17.7.0",
+    "sharp": "^0.35.6",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.62.1",
     "vite": "^8.3.4",

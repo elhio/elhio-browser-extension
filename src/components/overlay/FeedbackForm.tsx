@@ -10,12 +10,14 @@ interface FeedbackFormProps {
   isPositive: boolean;
   targetLabel: string;
   reactions: Record<number, string>;
+  /** The feedback is on its way: the form gives way to a short confirmation. */
+  sent: boolean;
   onSave: (keyValue: number | null, description: string | null) => void;
   onClose: () => void;
 }
 
-/** Post-verification feedback: thank-you + optional expected result + description → Save. */
-export function FeedbackForm({ isPositive, targetLabel, reactions, onSave, onClose }: FeedbackFormProps) {
+/** Feedback on a verified result: an optional expected result and note, then a confirmation. */
+export function FeedbackForm({ isPositive, targetLabel, reactions, sent, onSave, onClose }: FeedbackFormProps) {
   const [expected, setExpected] = useState('');
   const [description, setDescription] = useState('');
 
@@ -29,21 +31,38 @@ export function FeedbackForm({ isPositive, targetLabel, reactions, onSave, onClo
     onSave(expected === '' ? null : Number(expected), description.trim() || null);
   };
 
+  const closeRow = (
+    <div className="flex justify-end px-2 pt-2">
+      <button
+        type="button"
+        aria-label={t('menu_close')}
+        onClick={onClose}
+        className="cursor-pointer px-1 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+      >
+        <LuX size={16} />
+      </button>
+    </div>
+  );
+
+  if (sent) {
+    return (
+      <>
+        {closeRow}
+        <p role="status" className="px-4 pb-4 pt-1 text-sm font-bold text-gray-900 dark:text-gray-100">
+          {t('menu_feedback_thanks')}
+        </p>
+      </>
+    );
+  }
+
   return (
     <>
-      <div className="flex justify-end px-2 pt-2">
-        <button
-          type="button"
-          aria-label={t('menu_close')}
-          onClick={onClose}
-          className="cursor-pointer px-1 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
-        >
-          <LuX size={16} />
-        </button>
-      </div>
+      {closeRow}
 
       <div className="px-4 pb-4 pt-1">
-        <p className="text-sm font-bold text-gray-900 dark:text-gray-100">{t('menu_feedback_thanks')}</p>
+        <p className="text-sm font-bold text-gray-900 dark:text-gray-100">
+          {t(isPositive ? 'menu_feedback_title_correct' : 'menu_feedback_title_incorrect')}
+        </p>
         <p className="mt-2 text-xs leading-relaxed text-gray-600 dark:text-gray-400">{prompt}</p>
 
         <label className="mt-4 block text-xs font-medium text-gray-700 dark:text-gray-300">

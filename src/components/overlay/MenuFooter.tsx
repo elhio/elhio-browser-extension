@@ -57,14 +57,14 @@ export function MenuFooter({ entry, settings, canFeedback, onFeedback, onShare }
     run: () => { hideImage(element); force(); },
   };
   // Must land on the login page, not the site root: the root is the marketing page and carries the
-  // pricing table, which makes a "Sign in" button read as a purchase call-to-action (guideline 3.1.1).
+  // pricing table, which makes a "Log in" button read as a purchase call-to-action (guideline 3.1.1).
   const signinAction: MenuAction = {
     kind: 'signin',
     label: t('menu_action_signin'),
     run: () => openTab(websiteAuthUrl('login')),
   };
 
-  // Primary: Verify → Unblur → context prompt (Sign in / Choose a space).
+  // Primary: Look closer → Show image → context prompt (Log in / Choose a space).
   // Verify is disabled while running and after it completes (the image is already verified).
   let primary: MenuAction;
   if (verifying) {
@@ -83,7 +83,7 @@ export function MenuFooter({ entry, settings, canFeedback, onFeedback, onShare }
     };
   }
 
-  // Secondary actions (from Reveal/re-hide + Sign in), minus whatever is already primary.
+  // Secondary actions (from Reveal/re-hide + Log in), minus whatever is already primary.
   const secondaries: MenuAction[] = [];
   if (revealable && primary.kind !== 'reveal') secondaries.push(revealAction);
   if (rehidable) secondaries.push(hideAction);

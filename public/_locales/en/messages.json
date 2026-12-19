@@ -1,17 +1,17 @@
 {
   "extension_name": {
-    "message": "Guard: AI & Media Filter",
+    "message": "Elhio",
     "description": "Manifest name. Keep name within 30 characters (Apple's limit)."
   },
   "extension_description": {
-    "message": "A browser extension that detects deepfakes and other unwanted visual content directly on webpages.",
+    "message": "Elhio checks images as you browse and marks, blurs or hides AI-generated, violent and explicit ones.",
     "description": "Manifest description. Keep description within 112 characters (Apple's limit)."
   },
   "login_heading": {
-    "message": "Link Account"
+    "message": "Log in to Elhio"
   },
   "login_subheading": {
-    "message": "Log in to your Elhio account to allow Guard to access advanced detection models and your personal settings."
+    "message": "With your account, Elhio can take a closer look at single images. You can also log in later."
   },
   "login_btn_website": {
     "message": "Log in on the website"
@@ -25,59 +25,47 @@
   "login_register_link": {
     "message": "Sign up"
   },
-  "login_waiting_title": {
-    "message": "Waiting for authentication..."
-  },
-  "login_waiting_subtitle": {
-    "message": "Please complete the process in the newly opened tab."
-  },
-  "login_cancel": {
-    "message": "Cancel"
-  },
   "setup_targets_heading": {
-    "message": "What should Guard detect?"
+    "message": "What should Elhio look for?"
   },
   "setup_targets_subheading": {
-    "message": "Choose which types of images should be automatically analyzed and marked on websites."
+    "message": "Choose the images Elhio should flag on the websites you visit."
   },
   "setup_target_ai_title": {
-    "message": "AI-Generated"
+    "message": "AI-generated"
   },
   "setup_target_ai_desc": {
-    "message": "Detects images created or manipulated by generative AI."
+    "message": "Images created or changed with generative AI."
   },
   "setup_target_violent_title": {
     "message": "Violent"
   },
   "setup_target_violent_desc": {
-    "message": "Identifies graphic, violent, or gory content."
+    "message": "Graphic, violent or gory images."
   },
   "setup_target_explicit_title": {
     "message": "Explicit"
   },
   "setup_target_explicit_desc": {
-    "message": "Detects adult, obscene, or pornographic content."
-  },
-  "setup_targets_tooltip_empty": {
-    "message": "Please select at least one category to continue."
+    "message": "Adult, obscene or pornographic images."
   },
   "setup_action_heading": {
-    "message": "Action on Detection"
+    "message": "What happens to a flagged image"
   },
   "setup_action_subheading": {
-    "message": "What should happen when the previously selected content is detected?"
+    "message": "You can change this at any time in the settings."
   },
   "setup_action_mark_title": {
     "message": "Mark"
   },
   "setup_action_mark_desc": {
-    "message": "Adds a subtle visual indicator to the image."
+    "message": "Adds a small marker to the image."
   },
   "setup_action_blur_title": {
     "message": "Blur"
   },
   "setup_action_blur_desc": {
-    "message": "Covers the image with a blur effect."
+    "message": "Covers the image with a blur."
   },
   "setup_action_hide_title": {
     "message": "Hide"
@@ -86,46 +74,46 @@
     "message": "Hides the image behind a black box."
   },
   "setup_detector_heading": {
-    "message": "Default Detection"
+    "message": "Checks on your device"
   },
   "setup_detector_subheading": {
-    "message": "Choose how the images should be analyzed by default."
+    "message": "These checks run on your device. No image leaves it."
   },
   "setup_detector_lens_title": {
     "message": "Lens Mobile"
   },
   "setup_detector_lens_desc": {
-    "message": "Offers higher accuracy by scanning the images with a locally running detection model. Consumes more energy."
+    "message": "A detection model on your device. More accurate, but uses more energy."
   },
   "setup_detector_metadata_title": {
     "message": "Metadata"
   },
   "setup_detector_metadata_desc": {
-    "message": "Checks the data attached to the image. This feature is fundamental and always activated."
+    "message": "Reads the data attached to an image. Always on."
   },
   "setup_verificator_heading": {
-    "message": "Advanced Verification"
+    "message": "Closer check by Elhio"
   },
   "setup_verificator_subheading": {
-    "message": "If you want to verify an image, you can have it checked more thoroughly in one of your spaces on Elhio."
+    "message": "Not sure about a result? Elhio can take a closer look at that one image in one of your spaces."
   },
   "setup_verificator_no_workspaces": {
-    "message": "No workspaces found."
+    "message": "No spaces found."
   },
   "setup_verificator_no_desc_fallback": {
     "message": "No description available."
   },
   "setup_verificator_error_media": {
-    "message": "This workspace does not support images."
+    "message": "This space doesn't check images."
   },
   "setup_verificator_error_target_ai": {
-    "message": "This workspace does not support AI detection."
+    "message": "This space doesn't check for AI generation."
   },
   "setup_verificator_error_target_violent": {
-    "message": "This workspace does not support violence detection."
+    "message": "This space doesn't check for violence."
   },
   "setup_verificator_error_target_explicit": {
-    "message": "This workspace does not support explicit content detection."
+    "message": "This space doesn't check for explicit content."
   },
   "space_desc_template": {
     "message": "Detects {targets} on {media} with {predictor}."
@@ -146,22 +134,22 @@
     "message": "Summary"
   },
   "setup_summary_subheading": {
-    "message": "Check that your settings are correct. You can change them at any time in the settings menu."
+    "message": "Check your choices. You can change them at any time in the settings."
   },
   "setup_summary_account": {
     "message": "Account"
   },
   "setup_summary_targets": {
-    "message": "Selected Targets"
+    "message": "What Elhio looks for"
   },
   "setup_summary_action": {
-    "message": "Action"
+    "message": "Flagged images"
   },
   "setup_summary_default_detection": {
-    "message": "Default Detection"
+    "message": "Checks on your device"
   },
   "setup_summary_advanced_verification": {
-    "message": "Advanced Verification"
+    "message": "Closer check by Elhio"
   },
   "setup_summary_skipped": {
     "message": "Skipped"
@@ -173,7 +161,7 @@
     "message": "Metadata + Lens Mobile"
   },
   "setup_summary_target_ai": {
-    "message": "AI-Generated"
+    "message": "AI-generated"
   },
   "setup_summary_target_violent": {
     "message": "Violent"
@@ -182,7 +170,7 @@
     "message": "Explicit"
   },
   "setup_summary_unknown_space": {
-    "message": "Unknown Workspace"
+    "message": "Unknown space"
   },
   "setup_summary_error": {
     "message": "Error loading"
@@ -200,16 +188,16 @@
     "message": "Finish"
   },
   "settings_dashboard_title": {
-    "message": "Guard"
+    "message": "Elhio"
   },
   "settings_dashboard_description": {
-    "message": "Manage the configuration of your browser extension on this page."
+    "message": "Choose what Elhio checks on the websites you visit, and what happens then."
   },
   "settings_dashboard_logo_alt": {
-    "message": "Guard Logo"
+    "message": "Elhio"
   },
   "settings_footer_tagline": {
-    "message": "Guard is a product of Elhio"
+    "message": "Elhio can make mistakes."
   },
   "settings_footer_privacy": {
     "message": "Privacy Policy"
@@ -224,16 +212,16 @@
     "message": "Account"
   },
   "settings_account_waiting_auth": {
-    "message": "Waiting for authentication..."
+    "message": "Waiting for you to log in…"
   },
   "settings_account_sign_in": {
-    "message": "Sign In"
+    "message": "Log in"
   },
   "settings_account_default_plan": {
-    "message": "Individual"
+    "message": "Free plan"
   },
   "settings_account_logout": {
-    "message": "Logout"
+    "message": "Log out"
   },
   "settings_account_delete": {
     "message": "Delete account"
@@ -251,7 +239,7 @@
     "message": "Try again"
   },
   "settings_account_tokens_used": {
-    "message": "$USED$ / $LIMIT$ Tokens used",
+    "message": "$USED$ / $LIMIT$ tokens used",
     "placeholders": {
       "used": { "content": "$1", "example": "200" },
       "limit": { "content": "$2", "example": "1,000" }
@@ -267,28 +255,28 @@
     "message": "Dashboard"
   },
   "settings_account_settings": {
-    "message": "Account Settings"
+    "message": "Account settings"
   },
   "settings_action_title": {
-    "message": "Action on Detection"
+    "message": "What happens to a flagged image"
   },
   "settings_action_mark_label": {
     "message": "Mark"
   },
   "settings_action_mark_desc": {
-    "message": "Adds a subtle visual indicator to the image."
+    "message": "Adds a small marker to the image."
   },
   "settings_action_mark_aria": {
-    "message": "Select Mark action"
+    "message": "Mark"
   },
   "settings_action_blur_label": {
     "message": "Blur"
   },
   "settings_action_blur_desc": {
-    "message": "Covers the image with a blur effect."
+    "message": "Covers the image with a blur."
   },
   "settings_action_blur_aria": {
-    "message": "Select Blur action"
+    "message": "Blur"
   },
   "settings_action_hide_label": {
     "message": "Hide"
@@ -297,34 +285,34 @@
     "message": "Hides the image behind a black box."
   },
   "settings_action_hide_aria": {
-    "message": "Select Hide action"
+    "message": "Hide"
   },
   "settings_detection_title": {
-    "message": "Default Detection"
+    "message": "Checks on your device"
   },
   "settings_detection_metadata_label": {
     "message": "Metadata"
   },
   "settings_detection_metadata_desc": {
-    "message": "Checks the data attached to the images. This feature is fundamental and always activated."
+    "message": "Reads the data attached to an image. Always on."
   },
   "settings_detection_metadata_aria": {
-    "message": "Metadata detection (always enabled)"
+    "message": "Metadata (always on)"
   },
   "settings_detection_lens_label": {
     "message": "Lens Mobile"
   },
   "settings_detection_lens_desc": {
-    "message": "Offers higher accuracy by scanning the images with a locally running detection model. Consumes more energy."
+    "message": "A detection model on your device. More accurate, but uses more energy."
   },
   "settings_detection_lens_aria": {
-    "message": "Toggle Lens Mobile detection"
+    "message": "Lens Mobile"
   },
   "settings_exception_title": {
-    "message": "Exception Site List"
+    "message": "Sites Elhio skips"
   },
   "settings_exception_empty": {
-    "message": "No sites have been added to the exception list."
+    "message": "No sites yet. Add one from the popup, and Elhio leaves its images alone."
   },
   "settings_exception_remove": {
     "message": "Remove"
@@ -336,16 +324,16 @@
     "message": "Status"
   },
   "settings_general_deactivate": {
-    "message": "Deactivate"
+    "message": "Turn off"
   },
   "settings_general_activate": {
-    "message": "Activate"
+    "message": "Turn on"
   },
   "settings_general_active": {
-    "message": "Active"
+    "message": "Elhio is on"
   },
   "settings_general_inactive": {
-    "message": "Inactive"
+    "message": "Elhio is off"
   },
   "settings_general_version": {
     "message": "Version"
@@ -375,46 +363,46 @@
     "message": "Couldn't check the App Store for updates. Please try again later."
   },
   "settings_targets_title": {
-    "message": "Selected Targets"
+    "message": "What Elhio looks for"
   },
   "settings_targets_ai_label": {
-    "message": "AI-Generated"
+    "message": "AI-generated"
   },
   "settings_targets_ai_desc": {
-    "message": "Detects images created or manipulated by generative AI."
+    "message": "Images created or changed with generative AI."
   },
   "settings_targets_ai_aria": {
-    "message": "Toggle AI-Generated detection"
+    "message": "AI-generated"
   },
   "settings_targets_violent_label": {
     "message": "Violent"
   },
   "settings_targets_violent_desc": {
-    "message": "Detects graphic, violent, or gory content."
+    "message": "Graphic, violent or gory images."
   },
   "settings_targets_violent_aria": {
-    "message": "Toggle Violent detection"
+    "message": "Violent"
   },
   "settings_targets_explicit_label": {
     "message": "Explicit"
   },
   "settings_targets_explicit_desc": {
-    "message": "Detects adult, obscene, or pornographic content."
+    "message": "Adult, obscene or pornographic images."
   },
   "settings_targets_explicit_aria": {
-    "message": "Toggle Explicit detection"
+    "message": "Explicit"
   },
   "settings_verification_title": {
-    "message": "Advanced Verification"
+    "message": "Closer check by Elhio"
   },
   "settings_verification_login_required": {
-    "message": "Please log in to load your available spaces."
+    "message": "Log in to see your spaces."
   },
   "settings_verification_no_workspaces": {
-    "message": "No workspaces found."
+    "message": "No spaces found."
   },
   "settings_verification_unavailable": {
-    "message": "Your workspaces couldn't be loaded."
+    "message": "Your spaces couldn't be loaded."
   },
   "settings_verification_conj_and": {
     "message": " and "
@@ -435,22 +423,22 @@
     "message": "No description available."
   },
   "settings_verification_error_media": {
-    "message": "This space does not support image analysis."
+    "message": "This space doesn't check images."
   },
   "settings_verification_error_target_ai": {
-    "message": "Your targets require AI-Generated detection."
+    "message": "This space doesn't check for AI generation."
   },
   "settings_verification_error_target_violent": {
-    "message": "Your targets require Violent detection."
+    "message": "This space doesn't check for violence."
   },
   "settings_verification_error_target_explicit": {
-    "message": "Your targets require Explicit detection."
+    "message": "This space doesn't check for explicit content."
   },
   "settings_verification_select_aria": {
     "message": "Select"
   },
-  "popover_logo_title": {
-    "message": "Guard Logo"
+  "popover_title": {
+    "message": "Elhio"
   },
   "popover_status_label": {
     "message": "Status"
@@ -459,31 +447,31 @@
     "message": "Loading..."
   },
   "popover_status_active": {
-    "message": "Active"
+    "message": "Elhio is on"
   },
   "popover_status_disabled": {
-    "message": "Disabled"
+    "message": "Elhio is off"
   },
   "popover_targets_label": {
-    "message": "Targets"
+    "message": "What Elhio looks for"
   },
   "popover_targets_none": {
-    "message": "No targets selected"
+    "message": "Nothing selected"
   },
   "popover_more": {
     "message": "more"
   },
   "popover_target_ai": {
-    "message": "AI-Generated"
+    "message": "AI-generated"
   },
   "popover_target_nsfw": {
-    "message": "NSFW"
+    "message": "Explicit"
   },
   "popover_target_violent": {
     "message": "Violent"
   },
   "popover_handling_label": {
-    "message": "Handling"
+    "message": "Flagged images"
   },
   "popover_handling_blur": {
     "message": "Blur"
@@ -492,31 +480,28 @@
     "message": "Hide"
   },
   "popover_detection_label": {
-    "message": "Default Detector"
-  },
-  "popover_detection_none": {
-    "message": "None selected"
+    "message": "Checks on your device"
   },
   "popover_detection_metadata": {
     "message": "Metadata"
   },
   "popover_detection_lens_desc": {
-    "message": " (runs locally, uses more energy)"
+    "message": "More accurate, uses more energy"
   },
   "popover_add_exception": {
-    "message": "Add exception"
+    "message": "Skip this site"
   },
   "popover_settings": {
     "message": "Settings"
   },
   "popover_footer_stats": {
-    "message": "On this page {checked} images were checked and {flagged} detected"
+    "message": "Elhio checked {checked} images on this page and flagged {flagged}"
   },
   "popover_detection_lens": {
-    "message": "On-Device AI Model"
+    "message": "Lens Mobile"
   },
   "badge_category_ai": {
-    "message": "AI Generated"
+    "message": "AI-generated"
   },
   "badge_category_violent": {
     "message": "Violent"
@@ -525,31 +510,31 @@
     "message": "Explicit"
   },
   "badge_error_analyze": {
-    "message": "Failed to analyze image"
+    "message": "Elhio couldn't check this image."
   },
   "badge_error_verify": {
-    "message": "Verification failed"
+    "message": "The closer check failed. Please try again."
   },
   "badge_error_timeout": {
-    "message": "Analysis timed out"
+    "message": "The check took too long. Reload the page to try again."
   },
   "auth_error_session_expired": {
-    "message": "Your session has ended. Please sign in again."
+    "message": "Your session has ended. Please log in again."
   },
   "verify_error_not_signed_in": {
-    "message": "Sign in to verify images"
+    "message": "Log in to have Elhio check this image."
   },
   "verify_error_no_space": {
-    "message": "Select a verification space in settings"
+    "message": "Choose a space in the settings first."
   },
   "verify_error_unsupported_media": {
-    "message": "This media type can't be verified"
+    "message": "That kind of file can't be checked in this space."
   },
   "verify_error_too_large": {
-    "message": "This image is too large to verify."
+    "message": "That file is too large to check. Try a smaller or lower-resolution one."
   },
   "verify_error_timeout": {
-    "message": "Verification timed out"
+    "message": "The check is taking too long. Try again in a moment."
   },
   "menu_signal_none_ai": { "message": "No signs of AI generation" },
   "menu_signal_possible_ai": { "message": "Possible signs of AI generation" },
@@ -560,11 +545,11 @@
   "menu_signal_none_explicit": { "message": "No signs of explicit content" },
   "menu_signal_possible_explicit": { "message": "Possible signs of explicit content" },
   "menu_signal_strong_explicit": { "message": "Strong signs of explicit content" },
-  "menu_action_verify": { "message": "Verify" },
-  "menu_action_verifying": { "message": "Verifying…" },
+  "menu_action_verify": { "message": "Look closer" },
+  "menu_action_verifying": { "message": "Looking closer…" },
   "menu_action_reveal": { "message": "Show image" },
   "menu_action_hide": { "message": "Hide again" },
-  "menu_action_signin": { "message": "Sign in to verify" },
+  "menu_action_signin": { "message": "Log in to look closer" },
   "menu_action_choose_space": { "message": "Choose a space" },
   "menu_close": { "message": "Close" },
   "menu_scroll_left": { "message": "Scroll targets left" },
@@ -573,26 +558,31 @@
   "menu_action_mark_correct": { "message": "Mark as correct" },
   "menu_action_mark_incorrect": { "message": "Mark as incorrect" },
   "menu_action_share": { "message": "Share" },
-  "menu_feedback_thanks": { "message": "Thank you for your feedback! 🎉" },
-  "menu_feedback_prompt_correct": { "message": "Would you like to help us improve further? Please tell us why you believe the result for {target} is correct for this media." },
-  "menu_feedback_prompt_incorrect": { "message": "Would you like to help us improve further? Please tell us why you believe the result for {target} is incorrect for this media." },
-  "menu_feedback_expected_label": { "message": "Expected Result" },
-  "menu_feedback_description_label": { "message": "Description" },
-  "menu_action_save": { "message": "Save" },
-  "menu_share_title": { "message": "Share" },
-  "menu_share_prompt": { "message": "Do you want to share this result with your friends?" },
-  "menu_share_ready_prompt": { "message": "Please copy your share link now." },
-  "menu_share_valid_label": { "message": "Valid for" },
+  "menu_feedback_thanks": { "message": "Thanks, feedback sent" },
+  "menu_feedback_prompt_correct": { "message": "Tell us why you think the result for “{target}” is right. Your feedback helps us improve." },
+  "menu_feedback_prompt_incorrect": { "message": "Tell us why you think the result for “{target}” is wrong. Your feedback helps us improve." },
+  "menu_feedback_expected_label": { "message": "Expected result" },
+  "menu_feedback_description_label": { "message": "Note" },
+  "menu_action_save": { "message": "Send feedback" },
+  "menu_share_title": { "message": "Share result" },
+  "menu_share_prompt": { "message": "Anyone with the link sees this result until it expires." },
+  "menu_share_ready_prompt": { "message": "Your link" },
+  "menu_share_valid_label": { "message": "Expires after" },
   "menu_share_valid_24h": { "message": "24 hours" },
   "menu_share_valid_3d": { "message": "3 days" },
   "menu_share_valid_7d": { "message": "7 days" },
-  "menu_action_create": { "message": "Create" },
-  "menu_action_copy": { "message": "Copy" },
+  "menu_action_create": { "message": "Create link" },
+  "menu_action_copy": { "message": "Copy link" },
   "menu_action_copied": { "message": "Copied" },
   "open_in_app_title": { "message": "Opening Elhio…" },
-  "open_in_app_settings_body": { "message": "Guard's settings are in the Elhio app." },
-  "open_in_app_setup_body": { "message": "Guard is set up in the Elhio app." },
+  "open_in_app_settings_body": { "message": "Your settings are in the Elhio app." },
+  "open_in_app_setup_body": { "message": "You set up the extension in the Elhio app." },
   "open_in_app_button": { "message": "Open Elhio" },
   "open_in_app_settings_here": { "message": "Show the settings here instead" },
-  "open_in_app_setup_here": { "message": "Set up Guard here instead" }
+  "open_in_app_setup_here": { "message": "Set up here instead" },
+  "page_title_settings": { "message": "Elhio settings" },
+  "page_title_setup": { "message": "Set up Elhio" },
+  "badge_ring_label": { "message": "Elhio: show the result" },
+  "menu_feedback_title_correct": { "message": "What was right?" },
+  "menu_feedback_title_incorrect": { "message": "What was wrong?" }
 }

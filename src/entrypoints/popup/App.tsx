@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { browser } from 'wxt/browser';
 import { LuListPlus, LuSettings } from 'react-icons/lu';
 
-import GuardLogo from '@/assets/guard.svg?react';
+import Owl from '@/assets/owl.svg?react';
 import { settings, type DetectionAction } from '@/lib/settings';
 import { t } from '@/lib/i18n';
 import type { TargetsState } from '@/lib/detection';
@@ -203,8 +203,8 @@ function App() {
 
       {/* Header Section */}
       <div className="flex flex-col items-center mb-6">
-        <GuardLogo className="w-16 h-16 text-teal-500 mb-3" title={t('popover_logo_title')} />
-        <h1 className="text-3xl font-extrabold tracking-tight text-gray-900 leading-none mb-1">Guard</h1>
+        <Owl aria-hidden="true" className="w-16 h-16 mb-3" />
+        <h1 className="text-3xl font-extrabold tracking-tight text-gray-900 leading-none mb-1">{t('popover_title')}</h1>
         <span className="text-xs text-gray-400 mt-1 font-mono">v{version}</span>
       </div>
 

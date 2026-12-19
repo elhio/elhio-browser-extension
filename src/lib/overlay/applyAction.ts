@@ -2,9 +2,9 @@ import type { ClassifyImageResult } from '@/lib/messaging/classifyMessages';
 import { isImageFlagged } from '@/lib/detection';
 import type { DetectionAction } from '@/lib/settings';
 
-const BLUR_CLASS = 'guard-action-blur';
-const HIDE_CLASS = 'guard-action-hide';
-const STYLE_ELEMENT_ID = 'guard-action-style';
+const BLUR_CLASS = 'elhio-action-blur';
+const HIDE_CLASS = 'elhio-action-hide';
+const STYLE_ELEMENT_ID = 'elhio-action-style';
 
 /**
  * A registry of all DOM elements that have been flagged for blurring

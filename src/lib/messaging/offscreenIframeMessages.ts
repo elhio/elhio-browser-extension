@@ -8,7 +8,7 @@ import type { ClassifyImageResult } from './classifyMessages';
  * sub-frame, so classification requests/replies ride the same-origin DOM message channel instead.
  */
 export interface OffscreenIframeRequest {
-  __guardOffscreenRequest: true;
+  __elhioOffscreenRequest: true;
   id: number;
   candidates: SerializableImageCandidate[];
   targets: TargetsState;
@@ -16,7 +16,7 @@ export interface OffscreenIframeRequest {
 }
 
 export interface OffscreenIframeReply {
-  __guardOffscreenReply: true;
+  __elhioOffscreenReply: true;
   id: number;
   results: ClassifyImageResult[];
 }
@@ -26,7 +26,7 @@ export function isOffscreenIframeRequest(data: unknown): data is OffscreenIframe
   return (
     typeof data === 'object' &&
     data !== null &&
-    (data as OffscreenIframeRequest).__guardOffscreenRequest === true &&
+    (data as OffscreenIframeRequest).__elhioOffscreenRequest === true &&
     typeof (data as OffscreenIframeRequest).id === 'number'
   );
 }
@@ -36,7 +36,7 @@ export function isOffscreenIframeReply(data: unknown): data is OffscreenIframeRe
   return (
     typeof data === 'object' &&
     data !== null &&
-    (data as OffscreenIframeReply).__guardOffscreenReply === true &&
+    (data as OffscreenIframeReply).__elhioOffscreenReply === true &&
     typeof (data as OffscreenIframeReply).id === 'number'
   );
 }

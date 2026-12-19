@@ -14,7 +14,6 @@ import {
   type VerifyImageResponse
 } from '@/lib/messaging/verifyMessages';
 import { isOpenTabRequest } from '@/lib/messaging/openTab';
-import { isAppHandoffRequest } from '@/lib/messaging/appHandoff';
 import { createCheckGate, isAppSyncRequest } from '@/lib/messaging/appSync';
 import {
   isStoreHandoverRequest,
@@ -79,7 +78,7 @@ function openSetupOnce(): Promise<void> {
     const latest = await settings.getValue();
     await settings.setValue({ ...latest, hasPromptedSetup: true });
   })().catch((error) => {
-    console.warn('[Guard] Could not open the setup wizard:', error);
+    console.warn('[Elhio] Could not open the setup wizard:', error);
   });
 
   return openingSetup;
@@ -89,8 +88,6 @@ function openSetupOnce(): Promise<void> {
 let reportInFlight: Promise<void> | undefined;
 /** A report was asked for while one was on its way, so one more runs after it. */
 let reportAgain = false;
-/** The throwaway tab the container app opened, waiting for a command to navigate it to. */
-let handoffTabId: number | undefined;
 
 /** How often a page or the popup may make us check the container app for changes. */
 const APP_CHECK_INTERVAL_MS = 1000;
@@ -124,19 +121,10 @@ function checkWithApp(): Promise<void> {
 /**
  * Reports to the container app and carries out whatever command comes back (Safari only).
  *
- * Serialized because the two callers collide: the handoff wakes this background page, so the report
- * fired at startup and the report fired by the handoff itself run at the same moment — and the
- * native handler drains the queued command destructively, so whichever round trip lands first gets
- * it. Left racing, the startup call would open a *second* tab while the handoff call, told there was
- * nothing to do, closed the one the app opened.
- *
- * The tab id rides along rather than being passed down into the native layer so that a report with
- * no tab (a settings write, a permission change) still picks up a command the handoff never reached
- * — that is the fallback for a user who hasn't granted site access, where no content script runs and
- * the command waits until `permissions.onAdded` wakes us.
+ * One at a time: the native handler drains a queued command destructively, so of two reports running
+ * together only one would get it.
  */
-function runReport(tabId?: number): Promise<void> {
-  if (tabId != null) handoffTabId = tabId;
+function runReport(): Promise<void> {
   // A report answers everything a cheap check would ask.
   appCheckGate.mark();
   // The settings may have changed after this report read them (taking the app's settings writes them),
@@ -147,25 +135,7 @@ function runReport(tabId?: number): Promise<void> {
     const { reportStateToApp, appCommandUrl } = await import('@/lib/native/reportState');
     const command = await reportStateToApp();
 
-    const tab = handoffTabId;
-    handoffTabId = undefined;
-
-    if (command && tab != null) {
-      const url = appCommandUrl(command);
-      await browser.tabs.update(tab, { url }).catch(async () => {
-        await browser.tabs.create({ url });
-        await browser.tabs.remove(tab).catch(() => {});
-      });
-    } else if (command) {
-      await browser.tabs.create({ url: appCommandUrl(command) });
-    } else if (tab != null) {
-      await browser.tabs.remove(tab).catch(() => {});
-    }
-
-    if (handoffTabId != null && handoffTabId !== tab) {
-      await browser.tabs.remove(handoffTabId).catch(() => {});
-      handoffTabId = undefined;
-    }
+    if (command) await browser.tabs.create({ url: appCommandUrl(command) });
   })().finally(() => {
     reportInFlight = undefined;
     if (reportAgain) {
@@ -216,15 +186,7 @@ export default defineBackground({
       // but rejecting any foreign sender keeps that guarantee explicit.
       if (sender.id !== browser.runtime.id) return undefined;
 
-      // PATH 0: the container app is handing off — collect its instruction and turn the throwaway
-      // page it opened into the page the user actually asked for.
-      if (import.meta.env.SAFARI && isAppHandoffRequest(message)) {
-        // Returning the promise keeps the non-persistent page alive until the navigation has
-        // happened; otherwise Safari may unload us mid-handoff and the tap appears to do nothing.
-        return runReport(sender.tab?.id).then(() => undefined);
-      }
-
-      // PATH 0.1: a page or the popup asks whether the container app changed something (Safari only).
+      // PATH 0: a page or the popup asks whether the container app changed something (Safari only).
       // Returning the promise keeps the non-persistent page alive until the change is taken.
       if (import.meta.env.SAFARI && isAppSyncRequest(message)) {
         return checkWithApp().then(() => undefined);
@@ -350,7 +312,7 @@ export default defineBackground({
         if (isSafeTabUrl(message.url)) {
           void browser.tabs.create({ url: message.url });
         } else {
-          console.warn('[Guard] Blocked OPEN_TAB for unsafe URL:', message.url);
+          console.warn('[Elhio] Blocked OPEN_TAB for unsafe URL:', message.url);
         }
         return undefined;
       }
@@ -411,7 +373,7 @@ export default defineBackground({
               });
             }
           } catch (error) {
-            console.warn('[Guard] Failed to submit reaction:', error);
+            console.warn('[Elhio] Failed to submit reaction:', error);
           }
           return undefined;
         })();

@@ -25,7 +25,7 @@ describe('createCheckGate', () => {
 describe('isAppSyncRequest', () => {
   it('recognises the message', () => {
     expect(isAppSyncRequest({ type: APP_SYNC_MESSAGE })).toBe(true);
-    expect(isAppSyncRequest({ type: 'APP_HANDOFF' })).toBe(false);
+    expect(isAppSyncRequest({ type: 'APP_TOKEN' })).toBe(false);
     expect(isAppSyncRequest(null)).toBe(false);
   });
 });

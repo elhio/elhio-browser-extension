@@ -11,12 +11,13 @@ export default defineConfig({
   srcDir: 'src',
   modules: ['@wxt-dev/module-react', '@wxt-dev/auto-icons'],
   autoIcons: {
-    baseIconPath: 'assets/guard.svg',
+    baseIconPath: 'assets/logo.svg',
+    sizes: [512, 256, 128, 96, 64, 48, 32, 16],
     developmentIndicator: false
   },
   zip: {
     excludeSources: ['node_modules', '.git', 'dist', '.wxt'],
-    name: 'guard-browser-extension',
+    name: 'elhio-browser-extension',
   },
   vite: () => ({
     build: {

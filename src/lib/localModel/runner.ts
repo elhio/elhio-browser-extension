@@ -110,7 +110,7 @@ async function loadModelWithFallback(): Promise<{ model: LoadedModel['model']; d
       return { model, device };
     } catch (error) {
       lastError = error;
-      console.warn(`[Guard model] execution provider "${device}" unavailable:`, error);
+      console.warn(`[Elhio model] execution provider "${device}" unavailable:`, error);
     }
   }
 
@@ -151,7 +151,7 @@ function getModel(): Promise<LoadedModel> {
       ) as unknown as LoadedModel['processor'];
 
       console.info(
-        `[Guard model] loaded session on ${device} in ${Math.round(performance.now() - loadStart)}ms`
+        `[Elhio model] loaded session on ${device} in ${Math.round(performance.now() - loadStart)}ms`
       );
       return { model, processor };
     })();

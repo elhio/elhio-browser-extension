@@ -41,7 +41,7 @@ describe('the app’s session', () => {
     expect(sendNativeMessage).toHaveBeenCalledWith(expect.any(String), { type: 'token' });
   });
 
-  it('replaces Guard’s own session, ending it at the API', async () => {
+  it('replaces the extension’s own session, ending it at the API', async () => {
     await seedSignedIn();
     const fetchMock = respondWith(204, null);
     vi.stubGlobal('fetch', fetchMock);
@@ -58,7 +58,7 @@ describe('the app’s session', () => {
     expect((await settings.getValue()).refreshToken).toBe('rt_first');
   });
 
-  it('is dropped when the app signed out, but Guard’s own session is not', async () => {
+  it('is dropped when the app signed out, but the extension’s own session is not', async () => {
     await seedSignedIn({ refreshToken: APP_SESSION });
     await followAppSession({ signedIn: false });
     expect((await settings.getValue()).refreshToken).toBeNull();
@@ -102,7 +102,7 @@ describe('the app’s session', () => {
     expect((await settings.getValue()).refreshToken).toBe(APP_SESSION);
   });
 
-  it('is not ended at the API when Guard signs out', async () => {
+  it('is not ended at the API when the extension signs out', async () => {
     await seedSignedIn({ refreshToken: APP_SESSION });
     const fetchMock = respondWith(204, null);
     vi.stubGlobal('fetch', fetchMock);

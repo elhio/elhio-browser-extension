@@ -45,7 +45,7 @@ test.describe("website logout handoff", () => {
     await seedSettings(serviceWorker, SIGNED_IN);
 
     await page.goto(`${WEBSITE_ORIGIN}/`);
-    await page.waitForSelector("guard-menu", { state: "attached", timeout: 15_000 });
+    await page.waitForSelector("elhio-menu", { state: "attached", timeout: 15_000 });
 
     await page.evaluate(() => {
       window.postMessage({ type: "EXT_AUTH_LOGOUT", reason: "logout" }, "*");
@@ -76,7 +76,7 @@ test.describe("website logout handoff", () => {
     await seedSettings(serviceWorker, SIGNED_IN);
 
     await page.goto(`${WEBSITE_ORIGIN}/`);
-    await page.waitForSelector("guard-menu", { state: "attached", timeout: 15_000 });
+    await page.waitForSelector("elhio-menu", { state: "attached", timeout: 15_000 });
 
     await page.evaluate(() => {
       window.postMessage({ type: "EXT_AUTH_LOGOUT", reason: "logout" }, "*");
@@ -90,7 +90,7 @@ test.describe("website logout handoff", () => {
     await seedSettings(serviceWorker, SIGNED_IN);
 
     await page.goto(`${WEBSITE_ORIGIN}/`);
-    await page.waitForSelector("guard-menu", { state: "attached", timeout: 15_000 });
+    await page.waitForSelector("elhio-menu", { state: "attached", timeout: 15_000 });
 
     await page.evaluate(() => {
       window.postMessage({ type: "EXT_AUTH_LOGOUT", reason: "account_deleted" }, "*");
@@ -112,7 +112,7 @@ test.describe("website logout handoff", () => {
     await seedSettings(serviceWorker, SIGNED_IN);
 
     await page.goto(`${FOREIGN_ORIGIN}/`);
-    await page.waitForSelector("guard-menu", { state: "attached", timeout: 15_000 });
+    await page.waitForSelector("elhio-menu", { state: "attached", timeout: 15_000 });
 
     await page.evaluate(() => {
       window.postMessage({ type: "EXT_AUTH_LOGOUT", reason: "logout" }, "*");

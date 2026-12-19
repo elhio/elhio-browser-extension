@@ -1,9 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { t } from '@/lib/i18n';
+import { t, type MessageKey } from '@/lib/i18n';
 import type { TargetsState } from '@/lib/detection';
 import type { DetectionAction } from '@/lib/settings';
 import { fetchUserProfile, fetchUserSpaces } from '@/lib/api';
+
+const ACTION_LABEL_KEYS: Record<DetectionAction, MessageKey> = {
+  mark: 'setup_action_mark_title',
+  blur: 'setup_action_blur_title',
+  hide: 'setup_action_hide_title',
+};
 
 interface SummaryStepProps {
   token: string | null | undefined;
@@ -54,7 +60,7 @@ export function SummaryStep({
     userName = t('setup_summary_error');
     spaceName = t('setup_summary_error');
   } else if (!isUserLoading && !isSpacesLoading) {
-    userName = user?.full_name || 'User';
+    userName = user?.full_name || t('settings_account_fallback_name');
 
     if (!verificatorSpace) {
       spaceName = t('setup_summary_skipped');
@@ -87,8 +93,8 @@ export function SummaryStep({
 
         <div className="flex flex-col">
           <span className="text-xs text-gray-500 uppercase tracking-wide">{t('setup_summary_action')}</span>
-          <span className="text-sm font-semibold text-gray-900 capitalize">
-            {detectionAction}
+          <span className="text-sm font-semibold text-gray-900">
+            {t(ACTION_LABEL_KEYS[detectionAction])}
           </span>
         </div>
 

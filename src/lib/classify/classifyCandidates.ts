@@ -111,7 +111,7 @@ export async function classifyCandidates(
           const scores = await classifyImage(blob);
           if (scores) mergeModelScores(analysis, scores, targets);
         } catch (modelError) {
-          console.warn('[Guard] Local model inference failed:', modelError);
+          console.warn('[Elhio] Local model inference failed:', modelError);
         }
       }
 
@@ -123,7 +123,7 @@ export async function classifyCandidates(
 
       finalResults.push({ status: 'success', src: analysis.src, categories });
     } catch (error) {
-      console.warn('[Guard] candidate analysis failed:', candidate.src, error);
+      console.warn('[Elhio] candidate analysis failed:', candidate.src, error);
       finalResults.push({
         status: 'error',
         src: candidate.src,

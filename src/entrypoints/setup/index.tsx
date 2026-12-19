@@ -4,10 +4,13 @@ import { browser } from 'wxt/browser';
 import { QueryClientProvider } from '@tanstack/react-query';
 
 import '@/assets/pages.css';
+import { t } from '@/lib/i18n';
 import { createQueryClient } from '@/lib/queryClient';
 import OnboardingWizard from '@/components/setup/OnboardingWizard';
 import { OpenInApp } from '@/components/app/OpenInApp';
 import { APP_SETUP_URL } from '@/lib/native/nativeApplication';
+
+document.title = t('page_title_setup');
 
 const queryClient = createQueryClient();
 

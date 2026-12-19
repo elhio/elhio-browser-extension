@@ -59,6 +59,7 @@ export function BadgeMenu() {
   const [pos, setPos] = useState({ top: 0, left: 0 });
   const [mode, setMode] = useState<MenuMode>('result');
   const [feedbackCtx, setFeedbackCtx] = useState<FeedbackContext | null>(null);
+  const [feedbackSent, setFeedbackSent] = useState(false);
   const [shareCtx, setShareCtx] = useState<ShareContext | null>(null);
 
   const tabs = CATEGORY_ORDER.filter((category) => settings.targets[category]);
@@ -71,6 +72,7 @@ export function BadgeMenu() {
     setActive(pickDefaultTab(tabs, entry));
     setMode('result');
     setFeedbackCtx(null);
+    setFeedbackSent(false);
     setShareCtx(null);
   }
 
@@ -78,11 +80,13 @@ export function BadgeMenu() {
   const verifyData = entry?.verify.state === 'done' ? entry.verify.data : undefined;
   const activeItem = verifyData?.results.find((item) => item.category === activeTab);
   const canFeedback = Boolean(verifyData && activeItem);
-  const locked = verifying || mode !== 'result';
+  // A form being filled in keeps the menu open; the confirmation after it doesn't.
+  const locked = verifying || (mode !== 'result' && !feedbackSent);
 
   const startFeedback = (isPositive: boolean) => {
     if (!verifyData || !activeItem) return;
     reactedRef.current = false;
+    setFeedbackSent(false);
     setFeedbackCtx({
       isPositive,
       targetId: activeItem.targetId,
@@ -110,7 +114,7 @@ export function BadgeMenu() {
         description,
       });
     }
-    closeMenu();
+    setFeedbackSent(true);
   };
 
   // Guarantee a reaction is submitted once feedback was started, even if the user closes
@@ -204,6 +208,7 @@ export function BadgeMenu() {
           isPositive={feedbackCtx.isPositive}
           targetLabel={feedbackCtx.targetLabel}
           reactions={feedbackCtx.reactions}
+          sent={feedbackSent}
           onSave={handleSaveFeedback}
           onClose={closeMenu}
         />

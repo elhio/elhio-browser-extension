@@ -34,7 +34,7 @@ export async function handOverSessionToApp(): Promise<boolean> {
   } catch (error) {
     // Best-effort, exactly like the state report: a missing handler must not take the settings page
     // down with it.
-    console.warn('[Guard] Could not hand the session to the app:', error);
+    console.warn('[Elhio] Could not hand the session to the app:', error);
     return false;
   }
 }

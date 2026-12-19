@@ -10,9 +10,7 @@ import { appRevision } from '../appSync';
  * `reportStateToApp` reports and returns; it must never open anything itself.
  *
  * That is the whole point of the split: the native handler drains a queued command destructively, so
- * exactly one caller may act on it, and only the background knows whether there's a handoff tab to
- * reuse. A regression here brings back the race where a startup report and a handoff report both
- * fired and the user got a stray tab.
+ * exactly one caller may act on it, and the background is that caller.
  */
 describe('reportStateToApp', () => {
   let sendNativeMessage: ReturnType<typeof vi.fn>;

@@ -43,7 +43,7 @@ test("logging in via the website handoff stores the token and advances the wizar
   ]);
 
   // Stand in for the user finishing the login form: the site posts the token well after load.
-  await loginTab.waitForSelector("guard-menu", { state: "attached", timeout: 15_000 });
+  await loginTab.waitForSelector("elhio-menu", { state: "attached", timeout: 15_000 });
   await loginTab.evaluate((token) => {
     window.postMessage(
       { type: "EXT_AUTH_SUCCESS", token, expiresIn: 600, refreshToken: "rt_e2e" },
@@ -100,7 +100,7 @@ test("stores the session and closes the tab with no extension page open", async 
   // break teardown.
   const loginTab = await context.newPage();
   await loginTab.goto(`${WEBSITE_ORIGIN}/en/login?source=extension`);
-  await loginTab.waitForSelector("guard-menu", { state: "attached", timeout: 15_000 });
+  await loginTab.waitForSelector("elhio-menu", { state: "attached", timeout: 15_000 });
 
   // Armed before posting: the background closes this tab almost immediately, and a listener
   // attached afterwards would be waiting for an event that has already fired.
@@ -136,7 +136,7 @@ test("ignores a handover without a refresh token", async ({ context, serviceWork
 
   const loginTab = await context.newPage();
   await loginTab.goto(`${WEBSITE_ORIGIN}/en/login?source=extension`);
-  await loginTab.waitForSelector("guard-menu", { state: "attached", timeout: 15_000 });
+  await loginTab.waitForSelector("elhio-menu", { state: "attached", timeout: 15_000 });
 
   await loginTab.evaluate(() => {
     window.postMessage({ type: "EXT_AUTH_SUCCESS", token: "access-only" }, "*");

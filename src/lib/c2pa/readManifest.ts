@@ -41,7 +41,7 @@ export async function readManifestFor(
       }
     }
   } catch (error) {
-    console.warn('[Guard] C2PA read failed:', candidate.src, error);
+    console.warn('[Elhio] C2PA read failed:', candidate.src, error);
   }
 
   // Merge the C2PA and metadata AI evidence; violent/explicit come from metadata alone.

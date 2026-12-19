@@ -15,7 +15,7 @@ import { clearSession, settings, type Settings } from '@/lib/settings/store';
  * Safari 15.4+). Correctness doesn't depend on it: the API answers a context that renews with the
  * just-rotated token within a few seconds with the same new pair, instead of taking it for a thief.
  *
- * On Safari, Guard may use the container app's session instead (`lib/native/appSession.ts`): then the
+ * On Safari, the extension may use the container app's session instead (`lib/native/appSession.ts`): then the
  * app's native part renews, and this module only asks it for a token.
  */
 
@@ -25,7 +25,7 @@ const TOKEN_TRANSPORT_HEADER = { 'X-Token-Transport': 'body' };
 /** Renew this long before the access token runs out, so no request goes out with a dying one. */
 const REFRESH_MARGIN_MS = 60_000;
 
-const LOCK_NAME = 'guard-session-refresh';
+const LOCK_NAME = 'elhio-session-refresh';
 
 /** What the website hands over, and what a renewal answers. */
 export interface SessionTokens {
@@ -209,7 +209,7 @@ export async function revokeRefreshToken(refreshToken: string): Promise<void> {
       body: JSON.stringify({ refresh_token: refreshToken }),
     });
   } catch (error) {
-    console.warn('[Guard] Could not end the session at the API:', error);
+    console.warn('[Elhio] Could not end the session at the API:', error);
   }
 }
 

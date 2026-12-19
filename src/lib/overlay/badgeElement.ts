@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import type { RingStatus } from './store';
 
 /**
@@ -48,10 +49,10 @@ const RING_STYLES = `
     border: 3px solid rgba(255, 255, 255, 0.2);
     border-top-color: #14b8a6; /* teal-500 */
     background: rgba(0, 0, 0, 0.4);
-    animation: guard-spin 1s linear infinite;
+    animation: elhio-spin 1s linear infinite;
     cursor: wait;
   }
-  @keyframes guard-spin { 100% { transform: rotate(360deg); } }
+  @keyframes elhio-spin { 100% { transform: rotate(360deg); } }
 `;
 
 /**
@@ -63,7 +64,7 @@ const RING_STYLES = `
 export function createBadgeRing(onActivate: () => void): BadgeRing {
   const host = document.createElement('div');
   // The ring's own shadow is closed, so this attribute on the host is the only handle tests have.
-  host.setAttribute('data-guard-ring', '');
+  host.setAttribute('data-elhio-ring', '');
   const shadow = host.attachShadow({ mode: 'closed' });
 
   const style = document.createElement('style');
@@ -72,7 +73,7 @@ export function createBadgeRing(onActivate: () => void): BadgeRing {
   const ring = document.createElement('button');
   ring.type = 'button';
   ring.className = 'ring processing';
-  ring.setAttribute('aria-label', 'Guard');
+  ring.setAttribute('aria-label', t('badge_ring_label'));
 
   ring.addEventListener('click', (event) => {
     event.preventDefault();

@@ -56,7 +56,7 @@ let clipsDirty = false;
 // ---- Layer lifecycle ----
 
 /**
- * Creates the overlay layer inside the guard shadow root. Idempotent; call once after the shadow
+ * Creates the overlay layer inside the menu's shadow root. Idempotent; call once after the shadow
  * UI mounts.
  *
  * `contain: layout paint` is the guarantee that matters: whatever this layer does to its own
@@ -67,7 +67,7 @@ export function ensureBadgeLayer(shadow: ShadowRoot): void {
   if (layer?.isConnected) return;
 
   layer = document.createElement('div');
-  layer.setAttribute('data-guard-badge-layer', '');
+  layer.setAttribute('data-elhio-badge-layer', '');
   layer.style.cssText =
     'position:fixed;inset:0;pointer-events:none;contain:layout paint;z-index:1;';
   shadow.append(layer);
