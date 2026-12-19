@@ -10,14 +10,17 @@ const FIELD_CLASS =
 interface ShareFormProps {
   predictionId: string;
   targetId: string;
+  /** The link already made for this result, shown again instead of making another. */
+  existingUrl?: string;
+  onShared: (url: string) => void;
   onClose: () => void;
 }
 
 /** Share flow: pick a validity, create a link, then copy it. */
-export function ShareForm({ predictionId, targetId, onClose }: ShareFormProps) {
+export function ShareForm({ predictionId, targetId, existingUrl, onShared, onClose }: ShareFormProps) {
   const [expiresIn, setExpiresIn] = useState(7);
   const [creating, setCreating] = useState(false);
-  const [shareUrl, setShareUrl] = useState<string | null>(null);
+  const [shareUrl, setShareUrl] = useState<string | null>(existingUrl ?? null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -27,6 +30,7 @@ export function ShareForm({ predictionId, targetId, onClose }: ShareFormProps) {
     const response = await requestShare({ predictionId, targetId, expiresIn });
     if (response.success) {
       setShareUrl(response.shareUrl);
+      onShared(response.shareUrl);
     } else {
       setError(response.error);
       setCreating(false);
@@ -91,7 +95,7 @@ export function ShareForm({ predictionId, targetId, onClose }: ShareFormProps) {
           </label>
         )}
 
-        {error && <p className="mt-2 text-xs text-red-600 dark:text-red-400">⚠ {error}</p>}
+        {error && <p role="alert" className="mt-2 text-xs text-red-600 dark:text-red-400">⚠ {error}</p>}
       </div>
 
       <div className="border-t border-gray-200 p-3 dark:border-gray-700">

@@ -42,6 +42,7 @@ import {
   updateSettings,
   markBadgesProcessing,
   showBadgeError,
+  showCloserResult,
   updateBadges,
   type OverlaySettings,
 } from '@/lib/overlay';
@@ -192,6 +193,8 @@ async function classifyCandidate(
   } finally {
     // Drop the pending entry (no-op on Chrome / already-resolved requests).
     pendingClassifications.delete(request.requestId);
+    // A closer result from before, for another copy of this image, keeps the last word
+    showCloserResult(candidate.src);
     // Reveal the image unless it was flagged (applyAction ran above); no-op for the 'mark' action
     // and for images that were never covered. Runs on success, empty, and error/timeout paths.
     for (const element of elements) revealAfterProcessing(element);

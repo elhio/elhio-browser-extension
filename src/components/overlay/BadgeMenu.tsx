@@ -1,16 +1,20 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { browser } from 'wxt/browser';
 
-import { t } from '@/lib/i18n';
+import { t, type MessageKey } from '@/lib/i18n';
 import type { DetectionCategory } from '@/lib/detection';
-import { closeMenu, type OverlayEntry } from '@/lib/overlay/store';
+import { closeMenu, recordFeedback, recordShare, type OverlayEntry } from '@/lib/overlay/store';
 import { resolveTargetView } from '@/lib/overlay/targetView';
-import { submitReaction } from '@/lib/messaging/reactionMessages';
+import { openTab } from '@/lib/messaging/openTab';
+import { submitReaction, type SubmitReactionResponse } from '@/lib/messaging/reactionMessages';
+import type { VerifyRemedy } from '@/lib/verification/errors';
 import { useMenuSnapshot } from './useMenuSnapshot';
 import { TargetTabs } from './TargetTabs';
 import { TAB_LABEL_KEYS } from './targetLabels';
 import { TargetPanel } from './TargetPanel';
 import { MenuFooter } from './MenuFooter';
 import { FeedbackForm } from './FeedbackForm';
+import { isFeedbackSettled, type FeedbackStatus } from './feedbackStatus';
 import { ShareForm } from './ShareForm';
 
 const CATEGORY_ORDER: DetectionCategory[] = ['aiGenerated', 'violent', 'explicit'];
@@ -21,7 +25,14 @@ const CLOSE_GRACE_MS = 300;
 
 type MenuMode = 'result' | 'feedback' | 'share';
 
+/** The button next to an error, named after what the settings card it opens (by its id) is for. */
+const REMEDY_LABEL_KEYS: Record<VerifyRemedy, MessageKey> = {
+  account: 'settings_account_buy_tokens',
+  spaces: 'menu_action_choose_space',
+};
+
 interface FeedbackContext {
+  src: string;
   isPositive: boolean;
   targetId: string;
   targetLabel: string;
@@ -30,8 +41,27 @@ interface FeedbackContext {
 }
 
 interface ShareContext {
+  src: string;
   targetId: string;
   predictionId: string;
+}
+
+/** Sends feedback and remembers it, so that the menu doesn't offer it again. */
+async function sendReaction(
+  ctx: FeedbackContext,
+  keyValue: number | null,
+  description: string | null
+): Promise<SubmitReactionResponse> {
+  const response = await submitReaction({
+    predictionId: ctx.predictionId,
+    targetId: ctx.targetId,
+    isPositive: ctx.isPositive,
+    keyValue,
+    description,
+  });
+  if (response.success) recordFeedback(ctx.src, ctx.targetId, ctx.isPositive);
+  else if (response.alreadyGiven) recordFeedback(ctx.src, ctx.targetId, null);
+  return response;
 }
 
 /**
@@ -54,12 +84,13 @@ export function BadgeMenu() {
   const { openTarget, entry, settings } = useMenuSnapshot();
   const menuRef = useRef<HTMLDivElement>(null);
   const reactedRef = useRef(false);
+  const sendingFor = useRef<FeedbackContext | null>(null);
   const [active, setActive] = useState<DetectionCategory>('aiGenerated');
   const [prevSrc, setPrevSrc] = useState<string | null>(null);
   const [pos, setPos] = useState({ top: 0, left: 0 });
   const [mode, setMode] = useState<MenuMode>('result');
   const [feedbackCtx, setFeedbackCtx] = useState<FeedbackContext | null>(null);
-  const [feedbackSent, setFeedbackSent] = useState(false);
+  const [feedback, setFeedback] = useState<FeedbackStatus>({ state: 'editing' });
   const [shareCtx, setShareCtx] = useState<ShareContext | null>(null);
 
   const tabs = CATEGORY_ORDER.filter((category) => settings.targets[category]);
@@ -72,22 +103,24 @@ export function BadgeMenu() {
     setActive(pickDefaultTab(tabs, entry));
     setMode('result');
     setFeedbackCtx(null);
-    setFeedbackSent(false);
+    setFeedback({ state: 'editing' });
     setShareCtx(null);
   }
 
   const activeTab = tabs.includes(active) ? active : (tabs[0] ?? 'aiGenerated');
   const verifyData = entry?.verify.state === 'done' ? entry.verify.data : undefined;
   const activeItem = verifyData?.results.find((item) => item.category === activeTab);
+  const remedy = entry?.verify.state === 'error' ? entry.verify.remedy : undefined;
   const canFeedback = Boolean(verifyData && activeItem);
   // A form being filled in keeps the menu open; the confirmation after it doesn't.
-  const locked = verifying || (mode !== 'result' && !feedbackSent);
+  const locked = verifying || (mode !== 'result' && !isFeedbackSettled(feedback));
 
   const startFeedback = (isPositive: boolean) => {
-    if (!verifyData || !activeItem) return;
+    if (!verifyData || !activeItem || !src) return;
     reactedRef.current = false;
-    setFeedbackSent(false);
+    setFeedback({ state: 'editing' });
     setFeedbackCtx({
+      src,
       isPositive,
       targetId: activeItem.targetId,
       targetLabel: t(TAB_LABEL_KEYS[activeTab]),
@@ -98,34 +131,39 @@ export function BadgeMenu() {
   };
 
   const startShare = () => {
-    if (!verifyData || !activeItem) return;
-    setShareCtx({ targetId: activeItem.targetId, predictionId: verifyData.predictionId });
+    if (!verifyData || !activeItem || !src) return;
+    setFeedback({ state: 'editing' });
+    setShareCtx({ src, targetId: activeItem.targetId, predictionId: verifyData.predictionId });
     setMode('share');
   };
 
-  const handleSaveFeedback = (keyValue: number | null, description: string | null) => {
-    if (feedbackCtx && !reactedRef.current) {
-      reactedRef.current = true;
-      submitReaction({
-        predictionId: feedbackCtx.predictionId,
-        targetId: feedbackCtx.targetId,
-        isPositive: feedbackCtx.isPositive,
-        keyValue,
-        description,
-      });
-    }
-    setFeedbackSent(true);
+  const handleSendFeedback = async (keyValue: number | null, description: string | null) => {
+    const ctx = feedbackCtx;
+    if (!ctx || feedback.state === 'sending') return;
+    reactedRef.current = true;
+    sendingFor.current = ctx;
+    setFeedback({ state: 'sending' });
+
+    const response = await sendReaction(ctx, keyValue, description);
+    // The menu may have been closed, or opened for another result, while the answer was on its way
+    if (sendingFor.current !== ctx) return;
+    setFeedback(
+      response.success
+        ? { state: 'sent', mediaKept: response.mediaKept }
+        : { state: 'failed', error: response.error, alreadyGiven: response.alreadyGiven }
+    );
   };
 
-  // Guarantee a reaction is submitted once feedback was started, even if the user closes
-  // the form without saving (fires on leaving feedback mode / menu close).
+  // The thumb is the answer, so it counts even when the form is closed without one, as on the
+  // website (fires on leaving feedback mode / menu close).
   useEffect(() => {
     if (mode !== 'feedback' || !feedbackCtx) return;
     const ctx = feedbackCtx;
     return () => {
+      sendingFor.current = null;
       if (!reactedRef.current) {
         reactedRef.current = true;
-        submitReaction({ predictionId: ctx.predictionId, targetId: ctx.targetId, isPositive: ctx.isPositive });
+        void sendReaction(ctx, null, null);
       }
     };
   }, [mode, feedbackCtx]);
@@ -208,19 +246,36 @@ export function BadgeMenu() {
           isPositive={feedbackCtx.isPositive}
           targetLabel={feedbackCtx.targetLabel}
           reactions={feedbackCtx.reactions}
-          sent={feedbackSent}
-          onSave={handleSaveFeedback}
+          status={feedback}
+          onSend={handleSendFeedback}
           onClose={closeMenu}
         />
       ) : mode === 'share' && shareCtx ? (
-        <ShareForm predictionId={shareCtx.predictionId} targetId={shareCtx.targetId} onClose={closeMenu} />
+        <ShareForm
+          predictionId={shareCtx.predictionId}
+          targetId={shareCtx.targetId}
+          existingUrl={entry.verify.shares?.[shareCtx.targetId]}
+          onShared={(url) => recordShare(shareCtx.src, shareCtx.targetId, url)}
+          onClose={closeMenu}
+        />
       ) : (
         <>
           <TargetTabs tabs={tabs} active={activeTab} onSelect={setActive} onClose={closeMenu} />
           <TargetPanel category={activeTab} entry={entry} />
           {entry.verify.state === 'error' && (
-            <div className="border-t border-gray-200 px-4 py-2 text-xs text-red-600 dark:border-gray-700 dark:text-red-400">
-              ⚠ {entry.verify.error || t('badge_error_verify')}
+            <div className="flex items-center justify-between gap-3 border-t border-gray-200 px-4 py-2 dark:border-gray-700">
+              <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+                ⚠ {entry.verify.error || t('badge_error_verify')}
+              </p>
+              {remedy && (
+                <button
+                  type="button"
+                  onClick={() => openTab(browser.runtime.getURL(`/options.html#${remedy}`))}
+                  className="shrink-0 cursor-pointer rounded-md border border-gray-300 px-2 py-1 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+                >
+                  {t(REMEDY_LABEL_KEYS[remedy])}
+                </button>
+              )}
             </div>
           )}
           <div className="border-t border-gray-200 p-3 dark:border-gray-700">
@@ -228,6 +283,7 @@ export function BadgeMenu() {
               entry={entry}
               settings={settings}
               canFeedback={canFeedback}
+              feedbackGiven={activeItem ? entry.verify.feedback?.[activeItem.targetId] : undefined}
               onFeedback={startFeedback}
               onShare={startShare}
             />

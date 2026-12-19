@@ -2,12 +2,12 @@ import type { SpacePublic } from '@/lib/api';
 import type { DetectionCategory, TargetsState } from '@/lib/detection';
 
 /**
- * The `enabled_target_names` values (as returned by the backend, per locale) that
- * count as covering each detection category. Matching is driven by category key
+ * The target names (as returned by the backend, per locale) that count as each detection
+ * category. Matching is driven by category key
  * rather than a localized display string.
  */
 const SPACE_TARGET_NAMES: Record<DetectionCategory, string[]> = {
-  aiGenerated: ['AI-Generated', 'AI-Generiert'],
+  aiGenerated: ['AI-Generated', 'AI-Generiert', 'KI-generiert'],
   violent: ['Violent', 'Gewalttätig'],
   explicit: ['Explicit', 'Explizit'],
 };
@@ -49,7 +49,7 @@ export function checkSpaceEligibility(space: SpacePublic, targets: TargetsState)
   const enabledTargetNames = space.enabled_target_names || [];
 
   for (const category of Object.keys(SPACE_TARGET_NAMES) as DetectionCategory[]) {
-    const covered = enabledTargetNames.some((name) => SPACE_TARGET_NAMES[category].includes(name));
+    const covered = enabledTargetNames.some((name) => categoryForTargetName(name) === category);
     if (targets[category] && !covered) {
       return { eligible: false, reason: category };
     }

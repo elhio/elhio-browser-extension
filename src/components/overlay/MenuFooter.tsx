@@ -1,10 +1,11 @@
 import { useReducer, useState } from 'react';
 import { browser } from 'wxt/browser';
-import { LuChevronDown } from 'react-icons/lu';
+import { LuCheck, LuChevronDown } from 'react-icons/lu';
 
 import { t } from '@/lib/i18n';
 import { websiteAuthUrl } from '@/lib/website/urls';
-import { runVerify, type OverlayEntry, type OverlaySettings } from '@/lib/overlay/store';
+import { lookCloser } from '@/lib/overlay/lookCloser';
+import type { OverlayEntry, OverlaySettings } from '@/lib/overlay/store';
 import {
   getCurrentAction,
   hideImage,
@@ -19,6 +20,8 @@ interface MenuAction {
   label: string;
   run: () => void;
   disabled?: boolean;
+  /** The answer already given: it stays readable while both thumbs are disabled. */
+  chosen?: boolean;
 }
 
 interface MenuFooterProps {
@@ -26,12 +29,14 @@ interface MenuFooterProps {
   settings: OverlaySettings;
   /** Whether feedback/share actions can be offered (a verified target is on the active tab). */
   canFeedback: boolean;
+  /** Feedback already given on that target: right, wrong, `null` when unknown; `undefined` for none. */
+  feedbackGiven: boolean | null | undefined;
   onFeedback: (isPositive: boolean) => void;
   onShare: () => void;
 }
 
 /** The teal split-button: a context-dependent primary action + a dropdown of the rest. */
-export function MenuFooter({ entry, settings, canFeedback, onFeedback, onShare }: MenuFooterProps) {
+export function MenuFooter({ entry, settings, canFeedback, feedbackGiven, onFeedback, onShare }: MenuFooterProps) {
   const [, force] = useReducer((n: number) => n + 1, 0);
   const [open, setOpen] = useState(false);
 
@@ -70,7 +75,7 @@ export function MenuFooter({ entry, settings, canFeedback, onFeedback, onShare }
   if (verifying) {
     primary = { kind: 'verifying', label: t('menu_action_verifying'), run: () => {}, disabled: true };
   } else if (canVerify) {
-    primary = { kind: 'verify', label: t('menu_action_verify'), run: () => { void runVerify(entry.src); }, disabled: verifyDone };
+    primary = { kind: 'verify', label: t('menu_action_verify'), run: () => { void lookCloser(entry.src); }, disabled: verifyDone };
   } else if (revealable) {
     primary = revealAction;
   } else if (!signedIn) {
@@ -79,7 +84,7 @@ export function MenuFooter({ entry, settings, canFeedback, onFeedback, onShare }
     primary = {
       kind: 'choose_space',
       label: t('menu_action_choose_space'),
-      run: () => openTab(browser.runtime.getURL('/options.html')),
+      run: () => openTab(browser.runtime.getURL('/options.html#spaces')),
     };
   }
 
@@ -91,8 +96,9 @@ export function MenuFooter({ entry, settings, canFeedback, onFeedback, onShare }
 
   // Post-verification feedback + share (only when the active tab has a verified target).
   if (canFeedback) {
-    secondaries.push({ kind: 'mark_correct', label: t('menu_action_mark_correct'), run: () => onFeedback(true) });
-    secondaries.push({ kind: 'mark_incorrect', label: t('menu_action_mark_incorrect'), run: () => onFeedback(false) });
+    const reacted = feedbackGiven !== undefined;
+    secondaries.push({ kind: 'mark_correct', label: t('menu_action_mark_correct'), run: () => onFeedback(true), disabled: reacted, chosen: feedbackGiven === true });
+    secondaries.push({ kind: 'mark_incorrect', label: t('menu_action_mark_incorrect'), run: () => onFeedback(false), disabled: reacted, chosen: feedbackGiven === false });
     secondaries.push({ kind: 'share', label: t('menu_action_share'), run: () => onShare() });
   }
 
@@ -132,9 +138,14 @@ export function MenuFooter({ entry, settings, canFeedback, onFeedback, onShare }
                   key={secondary.kind}
                   type="button"
                   onClick={() => { secondary.run(); setOpen(false); }}
-                  className="block w-full cursor-pointer px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800"
+                  disabled={secondary.disabled}
+                  aria-pressed={secondary.chosen || undefined}
+                  className={`flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-sm text-gray-700 enabled:hover:bg-gray-100 disabled:cursor-not-allowed dark:text-gray-200 dark:enabled:hover:bg-gray-800 ${
+                    secondary.disabled && !secondary.chosen ? 'opacity-50' : ''
+                  }`}
                 >
                   {secondary.label}
+                  {secondary.chosen && <LuCheck size={16} aria-hidden="true" />}
                 </button>
               ))}
             </div>

@@ -1,5 +1,5 @@
 import { passesThreshold } from '@/lib/detection';
-import type { DetectionCategory } from '@/lib/detection';
+import type { DetectionCategory, TargetsState } from '@/lib/detection';
 import { t, type MessageKey } from '@/lib/i18n';
 import type { OverlayEntry } from './store';
 
@@ -66,4 +66,14 @@ export function resolveTargetView(category: DetectionCategory, entry: OverlayEnt
     description: '',
     pending: verify?.state === 'pending',
   };
+}
+
+/**
+ * Whether an image counts as flagged, over the targets the user has switched on. A closer result
+ * decides for the targets it covers, the first check for the others.
+ */
+export function isEntryFlagged(entry: OverlayEntry, targets: TargetsState): boolean {
+  return (Object.keys(targets) as DetectionCategory[]).some(
+    (category) => targets[category] && resolveTargetView(category, entry).isAlert
+  );
 }

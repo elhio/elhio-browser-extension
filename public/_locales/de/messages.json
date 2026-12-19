@@ -584,5 +584,19 @@
   "page_title_setup": { "message": "Elhio einrichten" },
   "badge_ring_label": { "message": "Elhio: Ergebnis anzeigen" },
   "menu_feedback_title_correct": { "message": "Was war richtig?" },
-  "menu_feedback_title_incorrect": { "message": "Was war falsch?" }
+  "menu_feedback_title_incorrect": { "message": "Was war falsch?" },
+  "verify_error_out_of_tokens": { "message": "Deine Tokens für diesen Abrechnungszeitraum sind aufgebraucht. Kaufe ein Token-Paket, um weiterzumachen." },
+  "verify_error_space_gone": { "message": "Dieser Space ist nicht mehr verfügbar." },
+  "verify_error_limit": { "message": "Du hast dein Limit vorerst erreicht. Bitte versuche es in Kürze erneut." },
+  "verify_error_server": { "message": "Auf unserer Seite ist etwas schiefgelaufen. Bitte versuche es gleich noch einmal." },
+  "verify_error_upload": { "message": "Der Upload wurde nicht abgeschlossen. Bitte versuche es erneut." },
+  "verify_error_image": { "message": "Elhio konnte dieses Bild nicht von der Website laden." },
+  "error_offline": { "message": "Du scheinst offline zu sein. Bitte prüfe deine Verbindung und versuche es erneut." },
+  "menu_share_error_expired": { "message": "Die Dateien des Ergebnisses wurden bereits gelöscht, daher kann es nicht mehr geteilt werden." },
+  "menu_share_error": { "message": "Der Link konnte nicht erstellt werden. Versuche es gleich noch einmal." },
+  "menu_feedback_error": { "message": "Das Feedback konnte nicht gesendet werden. Versuche es gleich noch einmal." },
+  "menu_feedback_error_given": { "message": "Du hast zu diesem Ergebnis schon Feedback gegeben." },
+  "menu_action_skip": { "message": "Überspringen" },
+  "menu_feedback_expected_placeholder": { "message": "Ergebnis wählen" },
+  "menu_feedback_thanks_no_media": { "message": "Danke, Feedback gesendet. Das Medium war bereits gelöscht, daher wurde nur dein Feedback gespeichert." }
 }

@@ -1,6 +1,7 @@
 import type { ClassifyImageResult } from '@/lib/messaging/classifyMessages';
 import type { TabStats } from '@/lib/messaging/tabStatsMessages';
 import type { VerifyImageData, VerifyImageResponse } from '@/lib/messaging/verifyMessages';
+import type { VerifyRemedy } from '@/lib/verification/errors';
 import type { TargetsState } from '@/lib/detection';
 import type { DetectionAction } from '@/lib/settings';
 
@@ -13,6 +14,15 @@ export interface VerifyStateInfo {
   state: 'idle' | 'pending' | 'done' | 'error';
   data?: VerifyImageData;
   error?: string;
+  /** Where the user can fix the error, if anywhere. */
+  remedy?: VerifyRemedy;
+  /**
+   * Feedback already given on this result, by target id: whether the result was called right, or
+   * `null` when only the API knows. It takes one answer per target.
+   */
+  feedback?: Readonly<Record<string, boolean | null>>;
+  /** Links already made for this result, by target id. The API makes one per target. */
+  shares?: Readonly<Record<string, string>>;
 }
 
 export interface OverlayEntry {
@@ -110,7 +120,8 @@ export function markProcessing(src: string, element: HTMLImageElement): void {
   entry.status = 'processing';
   entry.result = undefined;
   entry.errorMessage = undefined;
-  entry.verify = { state: 'idle' };
+  // A closer result stays: only another copy of the image has turned up (see `showCloserResult`).
+  if (entry.verify.state !== 'done') entry.verify = { state: 'idle' };
   emit();
 }
 
@@ -127,6 +138,19 @@ export function setErrorState(src: string, element: HTMLImageElement, message: s
   entry.status = 'error';
   entry.errorMessage = message;
   emit();
+}
+
+/** Sets whether an image counts as flagged, once a closer result has the say. */
+export function setFlagged(src: string, flagged: boolean): void {
+  const entry = entries.get(src);
+  if (!entry) return;
+  entry.status = flagged ? 'alert' : 'idle';
+  entry.errorMessage = undefined;
+  emit();
+}
+
+export function getEntry(src: string): OverlayEntry | undefined {
+  return entries.get(src);
 }
 
 export function updateSettings(next: OverlaySettings): void {
@@ -201,6 +225,22 @@ export function closeMenu(): void {
   }
 }
 
+/** Remembers the feedback given on a target's closer result. */
+export function recordFeedback(src: string, targetId: string, isPositive: boolean | null): void {
+  const entry = entries.get(src);
+  if (entry?.verify.state !== 'done') return;
+  entry.verify = { ...entry.verify, feedback: { ...entry.verify.feedback, [targetId]: isPositive } };
+  emit();
+}
+
+/** Remembers the link made for a target's closer result. */
+export function recordShare(src: string, targetId: string, url: string): void {
+  const entry = entries.get(src);
+  if (entry?.verify.state !== 'done') return;
+  entry.verify = { ...entry.verify, shares: { ...entry.verify.shares, [targetId]: url } };
+  emit();
+}
+
 /** Runs external verification for a src, driving the entry's verify state (single-flight). */
 export async function runVerify(src: string): Promise<void> {
   const entry = entries.get(src);
@@ -213,9 +253,11 @@ export async function runVerify(src: string): Promise<void> {
     const response = await verifyTransport(src);
     entry.verify = response.success
       ? { state: 'done', data: response.data }
-      : { state: 'error', error: response.error };
+      : { state: 'error', error: response.error, remedy: response.remedy };
   } catch (error) {
-    entry.verify = { state: 'error', error: error instanceof Error ? error.message : String(error) };
+    // The message never arrived, as after an update of the extension under this page
+    console.warn('[Elhio] Could not ask for a closer check:', error);
+    entry.verify = { state: 'error' };
   }
   emit();
 }

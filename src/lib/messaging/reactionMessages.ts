@@ -1,5 +1,7 @@
 import { browser } from 'wxt/browser';
 
+import { describeReactionError } from '@/lib/verification/errors';
+
 /** Routing id for submitting a feedback reaction (handled in the background). */
 export const SUBMIT_REACTION_MESSAGE = 'SUBMIT_REACTION';
 
@@ -22,6 +24,10 @@ export function isSubmitReactionRequest(message: unknown): message is SubmitReac
   );
 }
 
+export type SubmitReactionResponse =
+  | { success: true; mediaKept: boolean }
+  | { success: false; error: string; alreadyGiven: boolean };
+
 export interface SubmitReactionPayload {
   predictionId: string;
   targetId: string;
@@ -30,14 +36,18 @@ export interface SubmitReactionPayload {
   description?: string | null;
 }
 
-/** Fire-and-forget: ask the background to submit a feedback reaction. */
-export function submitReaction(payload: SubmitReactionPayload): void {
-  void browser.runtime.sendMessage({
-    type: SUBMIT_REACTION_MESSAGE,
-    predictionId: payload.predictionId,
-    targetId: payload.targetId,
-    isPositive: payload.isPositive,
-    keyValue: payload.keyValue ?? null,
-    description: payload.description ?? null,
-  } satisfies SubmitReactionRequest);
+/** Asks the background to submit a feedback reaction and resolves with what became of it; never rejects. */
+export async function submitReaction(payload: SubmitReactionPayload): Promise<SubmitReactionResponse> {
+  try {
+    return (await browser.runtime.sendMessage({
+      type: SUBMIT_REACTION_MESSAGE,
+      predictionId: payload.predictionId,
+      targetId: payload.targetId,
+      isPositive: payload.isPositive,
+      keyValue: payload.keyValue ?? null,
+      description: payload.description ?? null,
+    } satisfies SubmitReactionRequest)) as SubmitReactionResponse;
+  } catch (error) {
+    return { success: false, ...describeReactionError(error) };
+  }
 }

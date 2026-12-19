@@ -41,7 +41,8 @@ export function updateBadges(
 
       if (result.status === 'error') {
         badge.setStatus('error');
-        setErrorState(result.src, element, result.error || t('badge_error_analyze'));
+        // The technical reason is in the background's log
+        setErrorState(result.src, element, t('badge_error_analyze'));
         continue;
       }
 

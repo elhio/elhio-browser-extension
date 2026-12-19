@@ -6,9 +6,12 @@ import { DetectionSettingsCard } from '@/components/settings/DetectionSettingsCa
 import { VerificationSettingsCard } from '@/components/settings/VerificationSettingsCard';
 import { AccountSettingsCard } from '@/components/settings/AccountSettingsCard';
 import { ExceptionSiteListCard } from '@/components/settings/ExceptionSiteListCard';
+import { useScrollToCard } from '@/components/settings/useScrollToCard';
 import { SettingsFooter } from '@/components/settings/SettingsFooter';
 
 export default function SettingsDashboard() {
+  useScrollToCard();
+
   return (
     <div className="mx-auto max-w-3xl p-6 md:p-10 font-sans">
       {/* Header Section */}

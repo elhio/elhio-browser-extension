@@ -22,13 +22,12 @@ import {
 import { respondAsync } from '@/lib/messaging/respondAsync';
 import { isAppTokenRequest } from '@/lib/messaging/appToken';
 import { answerAppTokenRequest, markBackgroundContext } from '@/lib/native/appSession';
-import { isSubmitReactionRequest } from '@/lib/messaging/reactionMessages';
+import { isSubmitReactionRequest, type SubmitReactionResponse } from '@/lib/messaging/reactionMessages';
 import { isCreateShareRequest, type CreateShareResponse } from '@/lib/messaging/shareMessages';
 import { settings } from '@/lib/settings';
 import { endSession, getUserId, startSession } from '@/lib/auth/session';
 import { isEndSessionRequest, isTokenReceived } from '@/lib/messaging/sessionMessages';
 import {
-  ApiError,
   getSpaceTargetMeta,
   runImageVerification,
   createReaction,
@@ -36,6 +35,13 @@ import {
   type SpaceTargetMeta
 } from '@/lib/api';
 import { fetchWithTimeout } from '@/lib/net/fetchWithTimeout';
+import { categoryForTargetName } from '@/lib/verification/eligibility';
+import {
+  VerificationError,
+  describeReactionError,
+  describeShareError,
+  describeVerifyError
+} from '@/lib/verification/errors';
 import { t } from '@/lib/i18n';
 
 /** How long to wait for the source image download during verification. */
@@ -147,13 +153,15 @@ function runReport(): Promise<void> {
   return reportInFlight;
 }
 
-/** Maps internal error codes from the verification flow to user-facing messages. */
-function toVerifyErrorMessage(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
-  if (message === 'unsupported-media') return t('verify_error_unsupported_media');
-  if (message === 'timeout') return t('verify_error_timeout');
-  if (error instanceof ApiError && error.status === 413) return t('verify_error_too_large');
-  return message;
+/** Downloads the image to check, naming the website's refusal as such. */
+async function downloadImage(src: string): Promise<Blob> {
+  try {
+    const response = await fetchWithTimeout(src, VERIFY_IMAGE_FETCH_TIMEOUT_MS);
+    if (!response.ok) throw new Error(`Failed to fetch image: HTTP ${response.status}`);
+    return await response.blob();
+  } catch (error) {
+    throw new VerificationError('image', { cause: error });
+  }
 }
 
 export default defineBackground({
@@ -263,17 +271,14 @@ export default defineBackground({
         const work = (async (): Promise<VerifyImageResponse> => {
           try {
             const { refreshToken, verificatorSpace } = await settings.getValue();
-            if (!refreshToken) throw new Error(t('verify_error_not_signed_in'));
-            if (!verificatorSpace) throw new Error(t('verify_error_no_space'));
+            if (!refreshToken) return { success: false, error: t('verify_error_not_signed_in') };
+            if (!verificatorSpace) {
+              return { success: false, error: t('verify_error_no_space'), remedy: 'spaces' };
+            }
 
             const userId = await getUserId();
 
-            // Download the image bytes to upload for verification.
-            const imageResponse = await fetchWithTimeout(message.src, VERIFY_IMAGE_FETCH_TIMEOUT_MS);
-            if (!imageResponse.ok) {
-              throw new Error(`Failed to fetch image: HTTP ${imageResponse.status}`);
-            }
-            const blob = await imageResponse.blob();
+            const blob = await downloadImage(message.src);
 
             const result = await runImageVerification({
               spaceId: verificatorSpace,
@@ -281,26 +286,27 @@ export default defineBackground({
               blob
             });
 
-            // Result items only carry a target_id + outcome label, so resolve each target's
-            // detection category and feedback reactions via the space's (cached) target list.
+            // The space's (cached) target list has the answers feedback offers for a wrong result, and
+            // places a score whose target name isn't known. A result without it still stands.
             const targetMeta: Record<string, SpaceTargetMeta> =
               await getSpaceTargetMeta(verificatorSpace).catch(() => ({}));
 
             const data: VerifyImageData = {
               predictionId: result.predictionId,
-              results: result.results.map((item) => ({
-                targetId: item.target_id,
-                category: targetMeta[item.target_id]?.category ?? null,
-                reactions: targetMeta[item.target_id]?.reactions ?? {},
-                label: item.label,
-                score: item.score,
-                description: item.description ?? undefined
+              results: result.scores.map(({ target, score, label, description }) => ({
+                targetId: target.id,
+                category: categoryForTargetName(target.name) ?? targetMeta[target.id]?.category ?? null,
+                reactions: targetMeta[target.id]?.reactions ?? {},
+                label,
+                score,
+                description: description ?? undefined
               }))
             };
 
             return { success: true, data };
           } catch (error) {
-            return { success: false, error: toVerifyErrorMessage(error) };
+            console.warn('[Elhio] Closer check failed:', error);
+            return { success: false, ...describeVerifyError(error) };
           }
         })();
         return respondAsync(work, sendResponse);
@@ -358,24 +364,22 @@ export default defineBackground({
         return endSession().then(() => undefined);
       }
 
-      // PATH 4: submit a feedback reaction (the response is just an acknowledgement)
+      // PATH 4: submit a feedback reaction
       if (isSubmitReactionRequest(message)) {
-        const work = (async (): Promise<undefined> => {
+        const work = (async (): Promise<SubmitReactionResponse> => {
           try {
-            const { refreshToken } = await settings.getValue();
-            if (refreshToken) {
-              await createReaction({
-                predictionId: message.predictionId,
-                targetId: message.targetId,
-                isPositive: message.isPositive,
-                keyValue: message.keyValue,
-                description: message.description
-              });
-            }
+            const reaction = await createReaction({
+              predictionId: message.predictionId,
+              targetId: message.targetId,
+              isPositive: message.isPositive,
+              keyValue: message.keyValue,
+              description: message.description
+            });
+            return { success: true, mediaKept: reaction.media_kept };
           } catch (error) {
             console.warn('[Elhio] Failed to submit reaction:', error);
+            return { success: false, ...describeReactionError(error) };
           }
-          return undefined;
         })();
         return respondAsync(work, sendResponse);
       }
@@ -384,8 +388,6 @@ export default defineBackground({
       if (isCreateShareRequest(message)) {
         const work = (async (): Promise<CreateShareResponse> => {
           try {
-            const { refreshToken } = await settings.getValue();
-            if (!refreshToken) throw new Error(t('verify_error_not_signed_in'));
             const share = await createPredictionShare({
               predictionId: message.predictionId,
               targetId: message.targetId,
@@ -393,10 +395,8 @@ export default defineBackground({
             });
             return { success: true, shareUrl: share.share_url };
           } catch (error) {
-            return {
-              success: false,
-              error: error instanceof Error ? error.message : String(error)
-            };
+            console.warn('[Elhio] Failed to create a share link:', error);
+            return { success: false, error: describeShareError(error) };
           }
         })();
         return respondAsync(work, sendResponse);

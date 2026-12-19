@@ -584,5 +584,19 @@
   "page_title_setup": { "message": "Set up Elhio" },
   "badge_ring_label": { "message": "Elhio: show the result" },
   "menu_feedback_title_correct": { "message": "What was right?" },
-  "menu_feedback_title_incorrect": { "message": "What was wrong?" }
+  "menu_feedback_title_incorrect": { "message": "What was wrong?" },
+  "verify_error_out_of_tokens": { "message": "You're out of tokens for this billing cycle. Buy a token bundle to keep going." },
+  "verify_error_space_gone": { "message": "This space isn't available anymore." },
+  "verify_error_limit": { "message": "You've reached your limit for now. Please try again shortly." },
+  "verify_error_server": { "message": "Something went wrong on our side. Please try again in a moment." },
+  "verify_error_upload": { "message": "The upload didn't finish. Please try again." },
+  "verify_error_image": { "message": "Elhio couldn't load this image from the website." },
+  "error_offline": { "message": "You appear to be offline. Check your connection and try again." },
+  "menu_share_error_expired": { "message": "The result's files have already been deleted, so it can't be shared any more." },
+  "menu_share_error": { "message": "The link couldn't be created. Try again in a moment." },
+  "menu_feedback_error": { "message": "The feedback couldn't be sent. Try again in a moment." },
+  "menu_feedback_error_given": { "message": "You already gave feedback on this result." },
+  "menu_action_skip": { "message": "Skip" },
+  "menu_feedback_expected_placeholder": { "message": "Choose a result" },
+  "menu_feedback_thanks_no_media": { "message": "Thanks, feedback sent. The media had already been deleted, so only your feedback was saved." }
 }

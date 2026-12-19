@@ -115,7 +115,7 @@ export function VerificationSettingsCard() {
   const baseCheckboxClasses = "h-4 w-4 shrink-0 rounded border-gray-300 text-teal-600 accent-teal-500 focus:outline-none transition-all";
 
   return (
-    <SettingsSection title={t('settings_verification_title')}>
+    <SettingsSection id="spaces" title={t('settings_verification_title')}>
 
       {isLoading ? (
         <div className="flex flex-col animate-pulse">

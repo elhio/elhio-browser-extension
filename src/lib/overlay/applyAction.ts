@@ -80,6 +80,12 @@ export function markImageForAction(element: HTMLElement): void {
   applyCurrentActionToElement(element);
 }
 
+/** Takes an image out of the action again, after a closer check found nothing to flag. */
+export function unmarkImageForAction(element: HTMLElement): void {
+  flaggedImages.delete(element);
+  stripActionClasses(element);
+}
+
 /**
  * Pre-emptively blurs/hides an image while its classification is pending, so unclassified content
  * isn't shown before it is known to be safe. No-op for the 'mark' action (images stay visible) and

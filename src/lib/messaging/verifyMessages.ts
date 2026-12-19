@@ -1,4 +1,5 @@
 import type { DetectionCategory } from '@/lib/detection';
+import type { VerifyRemedy } from '@/lib/verification/errors';
 
 /**
  * The unique identifier used to route API verification messages through the extension's messaging system
@@ -20,8 +21,8 @@ export interface VerifyImageRequest {
  * A single scored result from the external verification API
  *
  * @property targetId - The id of the detection target this score belongs to
- * @property category - The detection category this target maps to, resolved from the space's
- *   target list (null when the target doesn't correspond to a known category)
+ * @property category - The detection category this target maps to (null when it doesn't correspond to a
+ *   known category)
  * @property label - The human-readable, already-localized outcome label (e.g. "No signs of AI generation")
  * @property score - The confidence score for this target, 0-100
  * @property description - An optional localized explanation of the result
@@ -58,7 +59,10 @@ export type VerifyImageResponse =
     }
   | {
       success: false;
+      /** Localized, for the menu to show. */
       error: string;
+      /** Where the user can fix it, if anywhere. */
+      remedy?: VerifyRemedy;
     };
 
 /**

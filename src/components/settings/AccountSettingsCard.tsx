@@ -350,7 +350,7 @@ export function AccountSettingsCard() {
   }, [isBuyingInApp, refetchUser, refetchUsage, refetchSubscription]);
 
   return (
-    <SettingsSection title={t('settings_account_title')}>
+    <SettingsSection id="account" title={t('settings_account_title')}>
 
       {isLoading ? (
         <div className="flex flex-col animate-pulse py-2">

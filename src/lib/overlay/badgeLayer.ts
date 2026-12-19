@@ -121,6 +121,11 @@ export function trackImage(target: HTMLImageElement, src: string): TrackedRing {
   };
 }
 
+/** Every tracked image that shows `src` right now. */
+export function trackedImages(src: string): HTMLImageElement[] {
+  return [...entries.values()].filter((entry) => entry.src === src).map((entry) => entry.target);
+}
+
 /** Stops tracking one image and removes its ring. */
 export function untrackImage(target: HTMLImageElement): void {
   const entry = entries.get(target);
