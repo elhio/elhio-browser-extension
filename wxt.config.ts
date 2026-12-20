@@ -44,11 +44,14 @@ export default defineConfig({
 
           for (const file of filesToCopy) {
             const srcPath = path.join(srcDir, file);
-            const destPath = path.join(destDir, file);
-
-            if (fs.existsSync(srcPath)) {
-              fs.copyFileSync(srcPath, destPath);
+            if (!fs.existsSync(srcPath)) {
+              // Without these the build still succeeds, and only the on-device model fails, at runtime.
+              throw new Error(
+                `copy-onnx-wasm-files: ${srcPath} is missing. onnxruntime-web (via @huggingface/transformers) ` +
+                  'renamed or dropped it; update `filesToCopy` and `wasmPaths` in src/lib/localModel/runner.ts.'
+              );
             }
+            fs.copyFileSync(srcPath, path.join(destDir, file));
           }
         }
       },
