@@ -12,6 +12,7 @@ import {
   watchPageImages
 } from '@/lib/images';
 import type { ImageCandidate } from '@/lib/images';
+import { reportColorScheme } from '@/lib/messaging/colorSchemeMessages';
 import {
   CLASSIFY_IMAGE_MESSAGE,
   isClassifyResultPush,
@@ -48,6 +49,7 @@ import {
 } from '@/lib/overlay';
 
 import { settings, type Settings } from '@/lib/settings';
+import { isSkipped } from '@/lib/settings/skippedSites';
 import { isSessionTokens } from '@/lib/auth/session';
 import { relaySession, requestEndSession } from '@/lib/messaging/sessionMessages';
 import { t } from '@/lib/i18n';
@@ -368,6 +370,7 @@ export default defineContentScript({
     // Before any `await` — see the note on the function.
     watchForAuthHandoff();
     watchForTabStats();
+    if (window.top === window) reportColorScheme();
 
     if (import.meta.env.SAFARI) watchForAppChanges(ctx);
 
@@ -413,13 +416,11 @@ export default defineContentScript({
       clearOverlayState();
     }
 
-    const isHostWhitelisted = (host: string, whitelist: string[]) => whitelist.includes(host);
-
     const shouldRun = (state: Settings) => {
       return (
         state.hasCompletedSetup &&
         state.isActive !== false &&
-        !isHostWhitelisted(location.hostname, state.exceptionSites)
+        !isSkipped(location.hostname, state.exceptionSites)
       );
     };
 

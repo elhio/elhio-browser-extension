@@ -1,15 +1,22 @@
 @import "@/assets/pages.css";
 
+/* The popup floats above a page, so it takes the website's colour for what floats (its menus), which is
+   one step lighter in dark mode. The browser rounds the corners: Chrome and Firefox cut the page to the
+   shape of their window, and Firefox fills that window with this colour. */
+:root {
+  --background: var(--popover);
+}
+
 @layer base {
   body {
-    /* A definite width matching the app card (`w-90` = 22.5rem). */
-    width: 22.5rem;
+    /* The popup's only width: the narrowest that every text fits, in both languages. */
+    width: 18.75rem;
     margin: 0;
     padding: 0;
   }
 
-  /* When the content is a touch taller than Safari's ~600px popup (e.g. once the footer stats line
-     appears), macOS "always show scroll bars" reserves ~17px for a classic scrollbar, showing as an
+  /* When the content is a touch taller than Safari's ~600px popup (e.g. with a note
+     below a field), macOS "always show scroll bars" reserves ~17px for a classic scrollbar, showing as an
      empty band on the right. Give the scrollbar zero width so it never steals that space; the popup
      still scrolls by trackpad/wheel. */
   html::-webkit-scrollbar,
@@ -24,7 +31,7 @@
      and is excluded), so the content-sized desktop layout leaves empty bands on the right and bottom.
      When flagged (see popup/main.tsx), fill the viewport:
      the body spans full width, the app card stretches to it and to full height, and its footer is
-     pushed to the bottom edge. In @layer utilities so the width override wins over the `w-90` utility. */
+     pushed to the bottom edge. */
   html.ios-popup,
   html.ios-popup body {
     width: 100%;

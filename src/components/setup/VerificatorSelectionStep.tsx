@@ -7,11 +7,8 @@ import { Spinner } from '@/components/ui/spinner';
 import { t, type MessageKey } from '@/lib/i18n';
 import { fetchUserProfile, fetchUserSpaces } from '@/lib/api';
 import type { TargetsState } from '@/lib/detection';
-import {
-  checkSpaceEligibility,
-  formatSpaceDescription,
-  type EligibilityReason,
-} from '@/lib/verification/eligibility';
+import { describeSpace } from '@/lib/verification/describeSpace';
+import { checkSpaceEligibility, type EligibilityReason } from '@/lib/verification/eligibility';
 import { SetupStep } from './SetupStep';
 
 const REASON_KEYS: Record<EligibilityReason, MessageKey> = {
@@ -23,15 +20,14 @@ const REASON_KEYS: Record<EligibilityReason, MessageKey> = {
 
 interface VerificatorSelectionStepProps {
   token: string | null;
-  isAuthenticated: boolean;
   selectedSpace: string | null;
   targets: TargetsState;
-  onSelect: (spaceId: string) => void;
+  /** `null` keeps every check on the device. */
+  onSelect: (spaceId: string | null) => void;
 }
 
 export function VerificatorSelectionStep({
   token,
-  isAuthenticated,
   selectedSpace,
   targets,
   onSelect
@@ -39,27 +35,18 @@ export function VerificatorSelectionStep({
   const { data: user, isLoading: isUserLoading } = useQuery({
     queryKey: ['userProfile', token],
     queryFn: () => fetchUserProfile(),
-    enabled: !!token && isAuthenticated,
+    enabled: !!token,
     staleTime: 1000 * 60 * 5,
   });
 
   const { data: spaces = [], isLoading: isSpacesLoading } = useQuery({
     queryKey: ['userSpaces', token, user?.id],
     queryFn: () => fetchUserSpaces(user!.id),
-    enabled: !!token && !!user?.id && isAuthenticated,
+    enabled: !!token && !!user?.id,
     staleTime: 1000 * 60 * 5,
   });
 
   const isLoading = isUserLoading || isSpacesLoading;
-
-  const descriptionLabels = {
-    and: t('space_conj_and'),
-    mediaImage: t('space_media_image'),
-    mediaVideo: t('space_media_video'),
-    fallbackModel: t('space_fallback_model'),
-    template: t('space_desc_template'),
-    noDescFallback: t('setup_verificator_no_desc_fallback'),
-  };
 
   useEffect(() => {
     if (selectedSpace && spaces.length > 0) {
@@ -68,7 +55,7 @@ export function VerificatorSelectionStep({
         const { eligible } = checkSpaceEligibility(activeSpace, targets);
         if (!eligible) {
           queueMicrotask(() => {
-            onSelect('');
+            onSelect(null);
           });
         }
       }
@@ -76,16 +63,21 @@ export function VerificatorSelectionStep({
   }, [selectedSpace, spaces, targets, onSelect]);
 
   return (
-    <SetupStep title={t('setup_verificator_heading')} description={t('setup_verificator_subheading')}>
+    <SetupStep title={t('setup_space_heading')} description={t('setup_space_subheading')}>
       {isLoading ? (
         <Spinner className="size-6 self-center text-muted-foreground" />
-      ) : spaces.length > 0 ? (
+      ) : (
         <RadioGroup
-          aria-label={t('setup_verificator_heading')}
+          aria-label={t('setup_space_heading')}
           value={selectedSpace ?? ''}
-          onValueChange={(value) => onSelect(String(value))}
+          onValueChange={(value) => onSelect(String(value) || null)}
           className="gap-2.5"
         >
+          <ChoiceCard
+            title={t('space_none_title')}
+            description={t('space_none_desc')}
+            control={<RadioGroupItem value="" data-testid="radio-no-space" />}
+          />
           {spaces.map((space) => {
             const { eligible, reason } = checkSpaceEligibility(space, targets);
 
@@ -93,17 +85,13 @@ export function VerificatorSelectionStep({
               <ChoiceCard
                 key={space.id}
                 title={space.name}
-                description={formatSpaceDescription(space, descriptionLabels)}
+                description={describeSpace(space)}
                 reason={reason ? t(REASON_KEYS[reason]) : undefined}
                 control={<RadioGroupItem value={space.id} disabled={!eligible} data-testid={`radio-${space.id}`} />}
               />
             );
           })}
         </RadioGroup>
-      ) : (
-        <p className="type-body text-muted-foreground">
-          {t(isAuthenticated ? 'setup_verificator_no_workspaces' : 'settings_verification_login_required')}
-        </p>
       )}
     </SetupStep>
   );

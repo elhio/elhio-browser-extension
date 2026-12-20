@@ -1,3 +1,4 @@
+import { lastAccount } from '@/lib/account/lastAccount';
 import type { TargetsState } from '@/lib/detection';
 
 /**
@@ -24,7 +25,8 @@ export type DetectionAction = 'mark' | 'blur' | 'hide';
  *   `hasCompletedSetup`: it stays true even if the user closes the wizard without finishing, so the
  *   extension offers onboarding exactly once instead of reopening a tab every time it starts
  * @property isActive - The master kill-switch. If false, the extension will not scan any pages
- * @property exceptionSites - A list of hostnames (e.g., 'example.com') where the extension is explicitly disabled
+ * @property exceptionSites - A list of hostnames (e.g., 'example.com') where the extension is explicitly disabled.
+ *   Compare with `isSkipped`, which takes a site with and without `www.` for the same
  */
 export interface Settings {
   token: string | null;
@@ -97,7 +99,8 @@ export const settings = storage.defineItem<Settings>(
  * 401 from the API all behave identically. Everything else reacts through `settings.watch`.
  *
  * `verificatorSpace` goes with the token: it is a workspace id belonging to the account that just
- * left, and would otherwise carry over to whoever signs in next.
+ * left, and would otherwise carry over to whoever signs in next. So does what is remembered of the
+ * account itself.
  */
 export async function clearSession(): Promise<void> {
   const current = await settings.getValue();
@@ -108,6 +111,7 @@ export async function clearSession(): Promise<void> {
     !current.isLoggedIn &&
     !current.verificatorSpace
   ) {
+    await lastAccount.removeValue();
     return;
   }
 
@@ -119,4 +123,6 @@ export async function clearSession(): Promise<void> {
     isLoggedIn: false,
     verificatorSpace: null,
   });
+  // Last, so that nothing is remembered again by a page that still saw the session
+  await lastAccount.removeValue();
 }

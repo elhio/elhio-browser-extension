@@ -1,51 +1,37 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { browser } from 'wxt/browser';
 
-import OnboardingWizard from '@/components/setup/OnboardingWizard';
-import SettingsDashboard from './SettingsDashboard';
-import { Spinner } from '@/components/ui/spinner';
-import { settings } from '@/lib/settings/store';
 import { OpenInApp } from '@/components/app/OpenInApp';
-import { APP_SETTINGS_URL, APP_SETUP_URL } from '@/lib/native/nativeApplication';
+import { buyTokensInApp, BUY_TOKENS_HASH } from '@/lib/account/buyTokensInApp';
+import { APP_SETTINGS_URL } from '@/lib/native/nativeApplication';
+import { useStored } from '@/lib/settings';
+import SettingsDashboard from './SettingsDashboard';
+
+/** On Safari, the settings live in the Elhio app, and so does its token store. */
+function openApp() {
+  if (location.hash === BUY_TOKENS_HASH) void buyTokensInApp();
+  else window.location.href = APP_SETTINGS_URL;
+}
 
 export default function OptionsApp() {
-  const [isSetupComplete, setIsSetupComplete] = useState<boolean | null>(null);
+  const { stored, change } = useStored();
+  const needsSetup = stored !== null && !stored.settings.hasCompletedSetup;
 
+  // Without a setup there are no settings yet: its own page takes over, as from the popup.
   useEffect(() => {
-    settings.getValue().then((currentSettings) => {
-      setIsSetupComplete(currentSettings.hasCompletedSetup);
-    });
+    if (needsSetup) window.location.replace(browser.runtime.getURL('/setup.html'));
+  }, [needsSetup]);
 
-    const unwatch = settings.watch((newSettings) => {
-      if (newSettings) setIsSetupComplete(newSettings.hasCompletedSetup);
-    });
+  if (!stored || needsSetup) return null;
 
-    return () => unwatch();
-  }, []);
+  const dashboard = <SettingsDashboard settings={stored.settings} known={stored.account} onChange={change} />;
 
-  if (isSetupComplete === null) {
-    return (
-      <div className="flex min-h-svh items-center justify-center">
-        <Spinner className="size-6 text-muted-foreground" />
-      </div>
-    );
-  }
-
-  const page = isSetupComplete ? (
-    <SettingsDashboard/>
-  ) : (
-    <OnboardingWizard onComplete={() => setIsSetupComplete(true)} />
-  );
-
-  // On Safari, the settings and the setup live in the Elhio app
   if (import.meta.env.SAFARI) {
     return (
-      <OpenInApp
-        url={isSetupComplete ? APP_SETTINGS_URL : APP_SETUP_URL}
-        page={isSetupComplete ? 'settings' : 'setup'}
-      >
-        {page}
+      <OpenInApp open={openApp} page={location.hash === BUY_TOKENS_HASH ? 'tokens' : 'settings'}>
+        {dashboard}
       </OpenInApp>
     );
   }
-  return page;
+  return dashboard;
 }

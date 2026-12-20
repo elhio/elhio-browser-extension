@@ -1,34 +1,33 @@
 import { ChoiceCard } from '@/components/ui/ChoiceCard';
-import { Switch } from '@/components/ui/switch';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { t } from '@/lib/i18n';
 import { SetupStep } from './SetupStep';
 
 interface DetectorSelectionStepProps {
   useDetectorLocalModel: boolean;
-  onToggle: () => void;
+  onSelect: (useDetectorLocalModel: boolean) => void;
 }
 
-export function DetectorSelectionStep({ useDetectorLocalModel, onToggle }: DetectorSelectionStepProps) {
+export function DetectorSelectionStep({ useDetectorLocalModel, onSelect }: DetectorSelectionStepProps) {
   return (
-    <SetupStep title={t('setup_detector_heading')} description={t('setup_detector_subheading')}>
-      <div className="flex flex-col gap-2.5">
+    <SetupStep title={t('setup_check_heading')}>
+      <RadioGroup
+        aria-label={t('setup_check_heading')}
+        value={useDetectorLocalModel ? 'full' : 'quick'}
+        onValueChange={(value) => onSelect(value === 'full')}
+        className="gap-2.5"
+      >
         <ChoiceCard
-          title={t('setup_detector_metadata_title')}
-          description={t('setup_detector_metadata_desc')}
-          control={<Switch checked disabled data-testid="toggle-detector_metadata" />}
+          title={t('check_full_title')}
+          description={t('check_full_desc')}
+          control={<RadioGroupItem value="full" data-testid="radio-full" />}
         />
         <ChoiceCard
-          title={t('setup_detector_lens_title')}
-          description={t('setup_detector_lens_desc')}
-          control={
-            <Switch
-              checked={useDetectorLocalModel}
-              onCheckedChange={onToggle}
-              data-testid="toggle-detector_lens_mobile"
-            />
-          }
+          title={t('check_quick_title')}
+          description={t('check_quick_desc')}
+          control={<RadioGroupItem value="quick" data-testid="radio-quick" />}
         />
-      </div>
+      </RadioGroup>
     </SetupStep>
   );
 }

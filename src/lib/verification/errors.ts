@@ -15,8 +15,8 @@ export type VerifyFailure =
   | 'timeout'
   | 'failed';
 
-/** What the menu offers next to the message: both open the settings, at the card that helps. */
-export type VerifyRemedy = 'account' | 'spaces';
+/** What the menu offers next to the message: the way to more tokens, or to the choice of a space. */
+export type VerifyRemedy = 'tokens' | 'spaces';
 
 /**
  * A failure whose reason is known where it happens.
@@ -50,7 +50,7 @@ const MESSAGE_KEYS: Record<VerifyFailure, MessageKey> = {
 };
 
 const REMEDIES: Partial<Record<VerifyFailure, VerifyRemedy>> = {
-  outOfTokens: 'account',
+  outOfTokens: 'tokens',
   spaceGone: 'spaces',
 };
 

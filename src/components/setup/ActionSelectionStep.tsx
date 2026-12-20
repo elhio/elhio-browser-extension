@@ -5,9 +5,9 @@ import type { DetectionAction } from '@/lib/settings';
 import { SetupStep } from './SetupStep';
 
 const CHOICES: { id: DetectionAction; title: MessageKey; description: MessageKey }[] = [
-  { id: 'mark', title: 'setup_action_mark_title', description: 'setup_action_mark_desc' },
-  { id: 'blur', title: 'setup_action_blur_title', description: 'setup_action_blur_desc' },
-  { id: 'hide', title: 'setup_action_hide_title', description: 'setup_action_hide_desc' },
+  { id: 'mark', title: 'action_mark_title', description: 'action_mark_desc' },
+  { id: 'blur', title: 'action_blur_title', description: 'action_blur_desc' },
+  { id: 'hide', title: 'action_hide_title', description: 'action_hide_desc' },
 ];
 
 interface ActionSelectionStepProps {
@@ -17,7 +17,7 @@ interface ActionSelectionStepProps {
 
 export function ActionSelectionStep({ action, onSelect }: ActionSelectionStepProps) {
   return (
-    <SetupStep title={t('setup_action_heading')} description={t('setup_action_subheading')}>
+    <SetupStep title={t('setup_action_heading')}>
       <RadioGroup
         aria-label={t('setup_action_heading')}
         value={action}

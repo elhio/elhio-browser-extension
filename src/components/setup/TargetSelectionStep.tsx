@@ -5,9 +5,9 @@ import type { DetectionCategory, TargetsState } from '@/lib/detection';
 import { SetupStep } from './SetupStep';
 
 const CHOICES: { id: DetectionCategory; title: MessageKey; description: MessageKey }[] = [
-  { id: 'aiGenerated', title: 'setup_target_ai_title', description: 'setup_target_ai_desc' },
-  { id: 'violent', title: 'setup_target_violent_title', description: 'setup_target_violent_desc' },
-  { id: 'explicit', title: 'setup_target_explicit_title', description: 'setup_target_explicit_desc' },
+  { id: 'aiGenerated', title: 'target_ai_title', description: 'target_ai_desc' },
+  { id: 'violent', title: 'target_violent_title', description: 'target_violent_desc' },
+  { id: 'explicit', title: 'target_explicit_title', description: 'target_explicit_desc' },
 ];
 
 interface TargetSelectionStepProps {
@@ -17,8 +17,8 @@ interface TargetSelectionStepProps {
 
 export function TargetSelectionStep({ targets, onToggle }: TargetSelectionStepProps) {
   return (
-    <SetupStep title={t('setup_targets_heading')} description={t('setup_targets_subheading')}>
-      <div className="flex flex-col gap-2.5">
+    <SetupStep title={t('setup_targets_heading')}>
+      <div role="group" aria-label={t('setup_targets_heading')} className="flex flex-col gap-2.5">
         {CHOICES.map(({ id, title, description }) => (
           <ChoiceCard
             key={id}

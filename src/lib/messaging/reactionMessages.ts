@@ -25,7 +25,7 @@ export function isSubmitReactionRequest(message: unknown): message is SubmitReac
 }
 
 export type SubmitReactionResponse =
-  | { success: true; mediaKept: boolean }
+  | { success: true }
   | { success: false; error: string; alreadyGiven: boolean };
 
 export interface SubmitReactionPayload {

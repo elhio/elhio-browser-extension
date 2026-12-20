@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { cn } from 'cn';
-import { CheckIcon, CopyIcon, Loader2Icon } from 'lucide-react';
+import { CheckIcon, CopyIcon } from 'lucide-react';
 
-import { buttonVariants, fieldClass } from '@/components/ui/variants';
+import { fieldClass } from '@/components/ui/variants';
 import { t } from '@/lib/i18n';
 import { requestShare } from '@/lib/messaging/shareMessages';
-import { CloseButton } from './CloseButton';
-import { ErrorNote } from './ErrorNote';
+import { MenuButton } from './MenuButton';
+import { MenuForm } from './MenuForm';
+
+/** As on the website: the more careful choice for a link that anyone can open. */
+const DEFAULT_DAYS = 1;
 
 interface ShareFormProps {
   predictionId: string;
@@ -14,12 +17,13 @@ interface ShareFormProps {
   /** The link already made for this result, shown again instead of making another. */
   existingUrl?: string;
   onShared: (url: string) => void;
+  onBack: () => void;
   onClose: () => void;
 }
 
 /** Share flow: pick a validity, create a link, then copy it. */
-export function ShareForm({ predictionId, targetId, existingUrl, onShared, onClose }: ShareFormProps) {
-  const [expiresIn, setExpiresIn] = useState(7);
+export function ShareForm({ predictionId, targetId, existingUrl, onShared, onBack, onClose }: ShareFormProps) {
+  const [expiresIn, setExpiresIn] = useState(DEFAULT_DAYS);
   const [creating, setCreating] = useState(false);
   const [shareUrl, setShareUrl] = useState<string | null>(existingUrl ?? null);
   const [error, setError] = useState<string | null>(null);
@@ -29,12 +33,12 @@ export function ShareForm({ predictionId, targetId, existingUrl, onShared, onClo
     setCreating(true);
     setError(null);
     const response = await requestShare({ predictionId, targetId, expiresIn });
+    setCreating(false);
     if (response.success) {
       setShareUrl(response.shareUrl);
       onShared(response.shareUrl);
     } else {
       setError(response.error);
-      setCreating(false);
     }
   };
 
@@ -48,24 +52,25 @@ export function ShareForm({ predictionId, targetId, existingUrl, onShared, onClo
     }
   };
 
-  const busy = creating && !shareUrl;
-
   return (
-    <form
-      className="flex flex-col gap-4 p-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void (shareUrl ? handleCopy() : handleCreate());
-      }}
+    <MenuForm
+      title={t('menu_share_title')}
+      description={t('menu_share_prompt')}
+      error={error}
+      onSubmit={() => void (shareUrl ? handleCopy() : handleCreate())}
+      onClose={onClose}
+      buttons={
+        <>
+          <MenuButton variant="outline" onClick={onBack}>
+            {t(shareUrl ? 'menu_action_back' : 'menu_action_cancel')}
+          </MenuButton>
+          <MenuButton type="submit" busy={creating}>
+            {shareUrl && (copied ? <CheckIcon aria-hidden="true" /> : <CopyIcon aria-hidden="true" />)}
+            {t(shareUrl ? (copied ? 'menu_action_copied' : 'menu_action_copy') : 'menu_action_create')}
+          </MenuButton>
+        </>
+      }
     >
-      <div className="flex items-start gap-2">
-        <div className="flex flex-1 flex-col gap-1">
-          <h2 className="type-subheading font-semibold">{t('menu_share_title')}</h2>
-          <p className="type-caption text-muted-foreground">{t('menu_share_prompt')}</p>
-        </div>
-        <CloseButton onClick={onClose} className="-mt-1.5 -mr-1.5" />
-      </div>
-
       {shareUrl ? (
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           {t('menu_share_ready_prompt')}
@@ -91,14 +96,6 @@ export function ShareForm({ predictionId, targetId, existingUrl, onShared, onClo
           </select>
         </label>
       )}
-
-      {error && <ErrorNote>{error}</ErrorNote>}
-
-      <button type="submit" disabled={busy} aria-busy={busy} className={cn(buttonVariants(), 'cursor-pointer')}>
-        {busy && <Loader2Icon aria-hidden="true" className="animate-spin" />}
-        {shareUrl && (copied ? <CheckIcon aria-hidden="true" /> : <CopyIcon aria-hidden="true" />)}
-        {t(shareUrl ? (copied ? 'menu_action_copied' : 'menu_action_copy') : 'menu_action_create')}
-      </button>
-    </form>
+    </MenuForm>
   );
 }

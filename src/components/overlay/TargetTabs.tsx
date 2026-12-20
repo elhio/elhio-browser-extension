@@ -2,19 +2,31 @@ import { useRef, type KeyboardEvent } from 'react';
 import { cn } from 'cn';
 
 import { t } from '@/lib/i18n';
-import type { DetectionCategory } from '@/lib/detection';
+import type { DetectionCategory, Verdict } from '@/lib/detection';
+import type { OverlayEntry } from '@/lib/overlay/store';
+import { resolveTargetView } from '@/lib/overlay/targetView';
 import { CloseButton } from './CloseButton';
 import { PANEL_ID, TAB_LABEL_KEYS, tabId } from './targetLabels';
 
+/** The ring's colour for a target that was noticed. */
+const DOT: Record<Exclude<Verdict, 'none'>, string> = {
+  possible: 'bg-attention-signal',
+  strong: 'bg-destructive',
+};
+
 interface TargetTabsProps {
+  entry: OverlayEntry;
   tabs: DetectionCategory[];
   active: DetectionCategory;
   onSelect: (category: DetectionCategory) => void;
   onClose: () => void;
 }
 
-/** The menu's header: a tab per target, moved through with the arrow keys, and the close button. */
-export function TargetTabs({ tabs, active, onSelect, onClose }: TargetTabsProps) {
+/**
+ * The menu's header: a tab per target, moved through with the arrow keys, and the close button. A dot says that
+ * something was noticed behind another tab; the open one shows it below.
+ */
+export function TargetTabs({ entry, tabs, active, onSelect, onClose }: TargetTabsProps) {
   const listRef = useRef<HTMLDivElement>(null);
 
   const handleKeyDown = (event: KeyboardEvent) => {
@@ -42,6 +54,8 @@ export function TargetTabs({ tabs, active, onSelect, onClose }: TargetTabsProps)
       >
         {tabs.map((tab) => {
           const isActive = tab === active;
+          const view = resolveTargetView(tab, entry);
+          const noticed = !isActive && !view.pending && view.verdict !== 'none' ? view.verdict : null;
           return (
             <button
               key={tab}
@@ -60,6 +74,12 @@ export function TargetTabs({ tabs, active, onSelect, onClose }: TargetTabsProps)
               )}
             >
               {t(TAB_LABEL_KEYS[tab])}
+              {noticed && (
+                <>
+                  <span aria-hidden="true" className={cn('absolute top-1.5 right-0.5 size-1.5 rounded-full', DOT[noticed])} />
+                  <span className="sr-only">{view.label}</span>
+                </>
+              )}
             </button>
           );
         })}

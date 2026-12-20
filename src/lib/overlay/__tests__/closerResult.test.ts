@@ -106,8 +106,8 @@ describe('a closer result', () => {
   });
 
   it('keeps where an error can be fixed', async () => {
-    setVerifyTransport(async () => ({ success: false, error: 'no tokens', remedy: 'account' }));
+    setVerifyTransport(async () => ({ success: false, error: 'no tokens', remedy: 'tokens' }));
     await runVerify('a');
-    expect(getEntry('a')!.verify).toEqual({ state: 'error', error: 'no tokens', remedy: 'account' });
+    expect(getEntry('a')!.verify).toEqual({ state: 'error', error: 'no tokens', remedy: 'tokens' });
   });
 });

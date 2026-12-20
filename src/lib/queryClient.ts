@@ -4,7 +4,7 @@ import { isSessionRejected } from '@/lib/api/accounts';
 
 /**
  * Creates the react-query client used by the extension's React entrypoints
- * (options page and setup wizard), keeping their query configuration in one place.
+ * (popup, options page and setup wizard), keeping their query configuration in one place.
  */
 export function createQueryClient(): QueryClient {
   return new QueryClient({

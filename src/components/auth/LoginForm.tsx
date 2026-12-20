@@ -4,9 +4,9 @@ import { browser } from 'wxt/browser';
 import { t } from '@/lib/i18n';
 import { websiteAuthUrl } from '@/lib/website/urls';
 import { isTokenReceived } from '@/lib/messaging/sessionMessages';
-import Owl from '@/assets/owl.svg?react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { SetupStep } from '@/components/setup/SetupStep';
 
 interface LoginFormProps {
   onSuccess: (token: string) => void;
@@ -62,39 +62,34 @@ export function LoginForm({ onSuccess, onSkip }: LoginFormProps) {
   };
 
   return (
-    <div className="flex animate-in flex-col gap-8 duration-300 fade-in slide-in-from-right-2">
-      <Owl aria-hidden="true" className="size-16" />
-
-      <div className="flex flex-col gap-2">
-        <h1 className="type-display">{t('login_heading')}</h1>
-        <p className="type-body text-muted-foreground">{t('login_subheading')}</p>
-      </div>
-
-      <div className="flex flex-col gap-2.5">
-        <Button
-          onClick={() => handleExternalAuth(loginUrl)}
-          disabled={isWaiting}
-          aria-busy={isWaiting}
-          data-testid="login-website"
-        >
-          {isWaiting && <Spinner data-icon="inline-start" />}
-          {t('login_btn_website')}
-        </Button>
-        <Button variant="outline" onClick={onSkip} disabled={isWaiting} data-testid="login-skip">
-          {t('login_btn_skip')}
-        </Button>
-        <p className="mt-2 type-body text-muted-foreground">
+    <SetupStep title={t('login_heading')} description={t('login_subheading')}>
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-3">
+          <Button
+            onClick={() => handleExternalAuth(loginUrl)}
+            disabled={isWaiting}
+            aria-busy={isWaiting}
+            data-testid="login-website"
+          >
+            {isWaiting && <Spinner data-icon="inline-start" />}
+            {t('login_btn_website')}
+          </Button>
+          <Button variant="outline" onClick={onSkip} disabled={isWaiting} data-testid="login-skip">
+            {t('login_btn_skip')}
+          </Button>
+        </div>
+        <p className="text-sm leading-normal text-muted-foreground" data-testid="login-signup">
           {t('login_no_account')}{' '}
           <Button
             variant="link"
             onClick={() => handleExternalAuth(signupUrl)}
             disabled={isWaiting}
-            className="h-auto p-0"
+            className="inline h-auto border-0 p-0"
           >
             {t('login_register_link')}
           </Button>
         </p>
       </div>
-    </div>
+    </SetupStep>
   );
 }

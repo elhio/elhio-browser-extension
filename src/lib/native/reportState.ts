@@ -29,23 +29,9 @@ interface NativeReply extends AppSettingsReply {
   openSetup?: boolean;
   /** The app's "Settings" button was pressed. */
   openOptions?: boolean;
-  /** The container app's own version (`CFBundleShortVersionString`), sent with every reply. */
-  appVersion?: string;
   /** The app's revision this reply reflects; the next cheap check compares against it (`appSync.ts`). */
   revision?: number;
 }
-
-/**
- * The version of the container app this extension ships in, as its native handler last reported it.
- *
- * The App Store versions the app, not the extension, and the app is released from its own repository
- * on its own schedule — so the Safari update check compares the store's version against this rather
- * than against the manifest. `null` until the handler has answered once, or with an app build that
- * predates the field; the update check then falls back to the manifest version.
- */
-export const containerAppVersion = storage.defineItem<string | null>('local:containerAppVersion', {
-  fallback: null
-});
 
 /** A report is answered from local state; far slower means the native part is gone. */
 const REPORT_TIMEOUT_MS = 10_000;
@@ -129,13 +115,6 @@ export async function reportStateToApp(): Promise<AppCommand | null> {
     if (tookAll) {
       await noteAppRevision(reply).catch((error) => {
         console.warn('[Elhio] Could not note the app\'s revision:', error);
-      });
-    }
-
-    // Not awaited: nothing here depends on it landing.
-    if (typeof reply?.appVersion === 'string') {
-      containerAppVersion.setValue(reply.appVersion).catch((error) => {
-        console.warn('[Elhio] Could not store the app version:', error);
       });
     }
 

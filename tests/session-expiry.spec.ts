@@ -56,13 +56,13 @@ async function stubIdentity(
 
 /**
  * What the settings page must never show once the API has refused to identify the token: the
- * signed-in card with every field fallen back to a placeholder — a "?" avatar, the name "User" and a
+ * signed-in menu with every field fallen back to a placeholder — a "?" avatar, the name "User" and a
  * plan nobody is on. That render is the bug these specs exist for.
  */
 async function expectSignedOut(dashboard: ReturnType<typeof settingsDashboard>) {
-  await expect(dashboard.accountSignIn()).toBeVisible();
-  await expect(dashboard.accountIdentityName()).toHaveCount(0);
-  await expect(dashboard.verificationLoginRequired()).toBeVisible();
+  await expect(dashboard.logIn()).toBeVisible();
+  await expect(dashboard.userMenu()).toHaveCount(0);
+  await expect(dashboard.spaceLogInNote()).toBeVisible();
 }
 
 test.beforeEach(async ({ serviceWorker }) => {
@@ -72,7 +72,7 @@ test.beforeEach(async ({ serviceWorker }) => {
 /**
  * The three ways the API refuses a stored token. Only the first produced a 401 and so was the only
  * one the extension ever recovered from; the other two verify perfectly and still name nobody, which
- * is what left the card claiming a session that no longer existed.
+ * is what left the page claiming a session that no longer existed.
  */
 const REJECTED = [
   { label: "an expired or revoked token", status: 401, detail: "Could not validate credentials" },
@@ -95,7 +95,7 @@ for (const { label, status, detail } of REJECTED) {
     await expectSignedOut(dashboard);
 
     // The rest of the extension reads storage, so the in-page menu and the verify path have to end
-    // up agreeing with the card rather than holding a token it has already disowned.
+    // up agreeing with the page rather than holding a token it has already disowned.
     const after = await readSettings(serviceWorker);
     expect(after.token).toBeNull();
     expect(after.isLoggedIn).toBe(false);
@@ -124,17 +124,18 @@ test("an unreachable API keeps the user signed in", async ({
   const dashboard = settingsDashboard(page, extensionId);
   await dashboard.goto();
 
-  await expect(dashboard.accountUnavailable()).toBeVisible();
-  await expect(dashboard.accountIdentityName()).toHaveCount(0);
-  await expect(dashboard.accountSignIn()).toHaveCount(0);
-  await expect(dashboard.verificationUnavailable()).toBeVisible();
-  await expect(dashboard.verificationLoginRequired()).toHaveCount(0);
+  await expect(dashboard.spaceRetry()).toBeVisible();
+  await expect(dashboard.spaceLogInNote()).toHaveCount(0);
+  await expect(dashboard.logIn()).toHaveCount(0);
+  await dashboard.userMenu().click();
+  await expect(dashboard.userRetry()).toBeVisible();
+  await expect(dashboard.userName()).toHaveCount(0);
 
   // The session is intact, so it must come back on its own once the API does.
   expect((await readSettings(serviceWorker)).token).toBe(DEAD_TOKEN);
 });
 
-/** The way out for a user stuck on an unreachable API: retry, and the card fills itself in. */
+/** The way out for a user stuck on an unreachable API: retry, and the menu fills itself in. */
 test("retrying an unreachable API restores the account", async ({
   page,
   context,
@@ -164,13 +165,16 @@ test("retrying an unreachable API restores the account", async ({
 
   const dashboard = settingsDashboard(page, extensionId);
   await dashboard.goto();
-  await expect(dashboard.accountUnavailable()).toBeVisible();
+  await expect(dashboard.spaceRetry()).toBeVisible();
+  await dashboard.userMenu().click();
 
   identityFails = false;
-  await dashboard.accountRetry().click();
+  await dashboard.userRetry().click();
 
-  await expect(dashboard.accountIdentityName()).toHaveText("Ada Lovelace");
-  await expect(dashboard.accountUnavailable()).toHaveCount(0);
+  await expect(dashboard.userName()).toHaveText("Ada Lovelace");
+  await expect(dashboard.userRetry()).toHaveCount(0);
+  // The spaces wait for the account, and come with it
+  await expect(dashboard.spaceRetry()).toHaveCount(0);
 });
 
 /**
@@ -219,7 +223,8 @@ test("an access token past its expiry is renewed, not signed out", async ({
   const dashboard = settingsDashboard(page, extensionId);
   await dashboard.goto();
 
-  await expect(dashboard.accountIdentityName()).toHaveText("Ada Lovelace");
+  await dashboard.userMenu().click();
+  await expect(dashboard.userName()).toHaveText("Ada Lovelace");
   expect(calls[0]).toBe("/api/v1/auth/refresh");
   const after = await readSettings(serviceWorker);
   expect(after.token).toBe("e2e-renewed-token");

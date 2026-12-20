@@ -2,7 +2,7 @@ import { cn } from 'cn';
 
 import type { Verdict } from '@/lib/detection';
 
-const RADIUS = 42;
+const RADIUS = 40;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 /** Nothing noticed in stone, possible signs in the owl's peach, strong signs in red. */
@@ -28,19 +28,19 @@ export function ScoreRing({ score, verdict, label, busy = false }: ScoreRingProp
 
   return (
     <div
-      className="relative size-12 shrink-0"
+      className="relative size-10 shrink-0"
       {...(busy
         ? { 'aria-hidden': true }
         : { role: 'meter', 'aria-label': label, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': shown })}
     >
       <svg viewBox="0 0 100 100" aria-hidden="true" className={cn('size-full -rotate-90', busy && 'animate-spin')}>
-        <circle cx="50" cy="50" r={RADIUS} fill="none" strokeWidth="9" className="stroke-muted" />
+        <circle cx="50" cy="50" r={RADIUS} fill="none" strokeWidth="10" className="stroke-muted" />
         <circle
           cx="50"
           cy="50"
           r={RADIUS}
           fill="none"
-          strokeWidth="9"
+          strokeWidth="10"
           strokeLinecap="round"
           strokeDasharray={CIRCUMFERENCE}
           strokeDashoffset={CIRCUMFERENCE * (1 - (busy ? 25 : shown) / 100)}

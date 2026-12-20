@@ -29,14 +29,27 @@ test("logging in via the website handoff stores the token and advances the wizar
   await context.route("http://localhost:5173/**", (route) =>
     route.fulfill({ contentType: "text/html", body: LOGIN_STUB_HTML })
   );
-  await context.route("http://localhost:8000/**", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: '{"data":[]}' })
-  );
+  await context.route("http://localhost:8000/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const body = path.endsWith("/users/me")
+      ? { id: "u1", name: "ada" }
+      : {
+          data: [
+            {
+              id: "s1",
+              name: "Default",
+              enabled_media: ["image"],
+              enabled_target_names: ["AI-Generated", "Violent", "Explicit"],
+            },
+          ],
+        };
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
+  });
 
   const wizard = setupWizard(page, extensionId);
   await wizard.goto();
 
-  // Click "Log in on the website" and capture the tab it opens.
+  // Click "Log in" and capture the tab it opens.
   const [loginTab] = await Promise.all([
     context.waitForEvent("page"),
     wizard.loginWebsiteButton().click(),
@@ -55,11 +68,11 @@ test("logging in via the website handoff stores the token and advances the wizar
   await loginTab.waitForEvent("close");
   await expect(wizard.targetCheckbox("aiGenerated")).toBeVisible();
 
-  // Advance to the summary step, then finish; the token is persisted on completion.
-  const finishButton = page.getByTestId("wizard-finish");
-  for (let i = 0; i < 6 && (await finishButton.count()) === 0; i++) {
-    await wizard.next();
-  }
+  // With an account there is a fourth step: no space is chosen until the user does.
+  for (let i = 0; i < 3; i++) await wizard.next();
+  await expect(wizard.progress()).toContainText("4");
+  await expect(wizard.noSpaceRadio()).toBeChecked();
+  await wizard.spaceRadio("s1").check();
   await wizard.finish();
 
   await expect
@@ -68,6 +81,7 @@ test("logging in via the website handoff stores the token and advances the wizar
   const stored = await readSettings(serviceWorker);
   expect(stored.refreshToken).toBe("rt_e2e");
   expect(stored.isLoggedIn).toBe(true);
+  expect(stored.verificatorSpace).toBe("s1");
 });
 
 /**

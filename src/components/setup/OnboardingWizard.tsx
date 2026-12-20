@@ -1,42 +1,66 @@
-import { lazy, Suspense, useState } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
-import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { t } from '@/lib/i18n';
 import { settings, type DetectionAction } from '@/lib/settings';
 import type { TargetsState } from '@/lib/detection';
 import { LoginForm } from '@/components/auth/LoginForm';
+import { SetupLayout } from '@/components/setup/SetupLayout';
 import { TargetSelectionStep } from '@/components/setup/TargetSelectionStep';
 import { ActionSelectionStep } from '@/components/setup/ActionSelectionStep';
 import { DetectorSelectionStep } from '@/components/setup/DetectorSelectionStep';
 import { VerificatorSelectionStep } from '@/components/setup/VerificatorSelectionStep';
-import { SummaryStep } from '@/components/setup/SummaryStep';
+import { DoneStep } from '@/components/setup/DoneStep';
 
-/** The owl scene, fetched only where it shows. */
-const SetupScene = lazy(() => import('@/components/illustrations/SetupScene'));
+/** The counted steps, in order. The closer check needs an account, so without one there is no choice to make. */
+const QUESTIONS = ['targets', 'action', 'check'] as const;
+const QUESTIONS_WITH_ACCOUNT = [...QUESTIONS, 'space'] as const;
 
-const STEPS = 6;
+type Step = 'login' | (typeof QUESTIONS_WITH_ACCOUNT)[number] | 'done';
 
 interface OnboardingWizardProps {
-  onComplete: () => void;
+  /** Leaves the setup, which is saved by then. */
+  onClose: () => void;
 }
 
-export default function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
-  const isWide = useMediaQuery('(min-width: 64rem)');
-  const [step, setStep] = useState(1);
+export default function OnboardingWizard({ onClose }: OnboardingWizardProps) {
+  const [step, setStep] = useState<Step>('login');
   const [token, setToken] = useState<string | null>(null);
   const [hasSkippedAuth, setHasSkippedAuth] = useState(false);
-  const [targets, setTargets] = useState<TargetsState>({ aiGenerated: true, violent: true, explicit: true});
+  const [targets, setTargets] = useState<TargetsState>({ aiGenerated: true, violent: true, explicit: true });
   const [detectionAction, setDetectionAction] = useState<DetectionAction>('mark');
-  const [useDetectorLocalModel, setUseDetectorLocalModel] = useState(false);
+  // Without the model, violent and explicit images are hardly ever found, so the full check is suggested.
+  const [useDetectorLocalModel, setUseDetectorLocalModel] = useState(true);
   const [verificatorSpace, setVerificatorSpace] = useState<string | null>(null);
 
-  const isStep2Valid = targets.aiGenerated || targets.violent || targets.explicit;
+  const hasTarget = targets.aiGenerated || targets.violent || targets.explicit;
   const isAuthenticated = !!token && !hasSkippedAuth;
 
-  const handleNext = () => setStep((prev) => prev + 1);
-  const handleBack = () => setStep((prev) => prev - 1);
+  const questions: readonly Step[] = isAuthenticated ? QUESTIONS_WITH_ACCOUNT : QUESTIONS;
+  /** Counted from 1; 0 on the log-in and the last page, which aren't questions. */
+  const position = questions.indexOf(step) + 1;
+  const isLastQuestion = position === questions.length;
+
+  /**
+   * Whether the mouse was first pressed on the step now shown. The second half of a double click on "Skip"
+   * or "Next" lands on whatever the next step has in that place, and would change a choice unseen.
+   */
+  const pressedHere = useRef(true);
+  const goTo = (next: Step) => {
+    pressedHere.current = false;
+    setStep(next);
+  };
+
+  const notePress = (event: MouseEvent) => {
+    if (event.detail <= 1) pressedHere.current = true;
+  };
+  const dropLeftoverClick = (event: MouseEvent) => {
+    if (event.detail <= 1 || pressedHere.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
+  const handleBack = () => goTo(questions[position - 2] ?? 'login');
 
   const handleFinish = async () => {
     const current = await settings.getValue();
@@ -57,109 +81,79 @@ export default function OnboardingWizard({ onComplete }: OnboardingWizardProps) 
       hasCompletedSetup: true,
       hasPromptedSetup: true,
       isActive: true,
-      exceptionSites: []
+      exceptionSites: [],
     });
-    onComplete();
-    window.close();
+    goTo('done');
   };
 
-  const toggleTarget = (targetId: keyof typeof targets) => {
-    setTargets((prev) => ({
-      ...prev,
-      [targetId]: !prev[targetId],
-    }));
+  const toggleTarget = (targetId: keyof TargetsState) => {
+    setTargets((prev) => ({ ...prev, [targetId]: !prev[targetId] }));
   };
+
+  // As on the website, the log-in itself isn't counted, and the bar is full only once the setup is done.
+  const progress =
+    position > 0
+      ? {
+          value: (position / (questions.length + 1)) * 100,
+          label: t('setup_progress', [String(position), String(questions.length)]),
+        }
+      : undefined;
 
   return (
-    <div className="grid min-h-svh lg:grid-cols-2">
-      <div className="relative flex items-center justify-center px-6 py-12">
-        <Progress
-          value={((step - 1) / (STEPS - 1)) * 100}
-          aria-label={t('page_title_setup')}
-          className="absolute inset-x-0 top-0 *:data-[slot=progress-track]:rounded-none"
-        />
-        <div className="flex w-full max-w-sm flex-col gap-8">
-            {/* Step 1: Authentication Form */}
-            {step === 1 && (
-              <LoginForm
-                  onSuccess={(returnedToken) => {
-                    setToken(returnedToken);
-                    setHasSkippedAuth(false);
-                    handleNext();
-                  }}
-                  onSkip={() => {
-                    setHasSkippedAuth(true);
-                    handleNext();
-                  }}
-                />
-            )}
-            {/* Step 2: Target Selection */}
-            {step === 2 && (
-              <TargetSelectionStep targets={targets} onToggle={toggleTarget} />
-            )}
-            {/* Step 3: Detection Action */}
-            {step === 3 && (
-              <ActionSelectionStep
-                action={detectionAction}
-                onSelect={setDetectionAction}
-              />
-            )}
-            {/* Step 4: Default Detector */}
-            {step === 4 && (
-              <DetectorSelectionStep
-                useDetectorLocalModel={useDetectorLocalModel}
-                onToggle={() => setUseDetectorLocalModel(!useDetectorLocalModel)}
-              />
-            )}
-            {/* Step 5: Advanced Verificator */}
-            {step === 5 && (
-              <VerificatorSelectionStep
-                token={token}
-                isAuthenticated={isAuthenticated}
-                selectedSpace={verificatorSpace}
-                targets={targets}
-                onSelect={setVerificatorSpace}
-              />
-            )}
-            {/* Step 6: Summary */}
-            {step === 6 && (
-              <SummaryStep
-                token={token}
-                isAuthenticated={isAuthenticated}
-                targets={targets}
-                detectionAction={detectionAction}
-                useDetectorLocalModel={useDetectorLocalModel}
-                verificatorSpace={verificatorSpace}
-              />
-            )}
-          {step > 1 && (
-            <div className="flex items-center justify-between">
-              <Button variant="outline" onClick={handleBack} data-testid="wizard-back">
-                {t('setup_wizard_btn_back')}
+    <SetupLayout progress={progress} centered={step === 'done'}>
+      <div className="contents" onMouseDownCapture={notePress} onClickCapture={dropLeftoverClick}>
+        {step === 'login' && (
+          <LoginForm
+            onSuccess={(returnedToken) => {
+              setToken(returnedToken);
+              setHasSkippedAuth(false);
+              goTo('targets');
+            }}
+            onSkip={() => {
+              setHasSkippedAuth(true);
+              goTo('targets');
+            }}
+          />
+        )}
+        {step === 'targets' && <TargetSelectionStep targets={targets} onToggle={toggleTarget} />}
+        {step === 'action' && <ActionSelectionStep action={detectionAction} onSelect={setDetectionAction} />}
+        {step === 'check' && (
+          <DetectorSelectionStep
+            useDetectorLocalModel={useDetectorLocalModel}
+            onSelect={setUseDetectorLocalModel}
+          />
+        )}
+        {step === 'space' && (
+          <VerificatorSelectionStep
+            token={token}
+            selectedSpace={verificatorSpace}
+            targets={targets}
+            onSelect={setVerificatorSpace}
+          />
+        )}
+        {step === 'done' && <DoneStep onStart={onClose} />}
+        {position > 0 && (
+          <div className="mt-auto flex gap-3">
+            <Button variant="outline" className="flex-1" onClick={handleBack} data-testid="wizard-back">
+              {t('setup_wizard_btn_back')}
+            </Button>
+            {isLastQuestion ? (
+              <Button className="flex-1" onClick={handleFinish} data-testid="wizard-finish">
+                {t('setup_wizard_btn_finish')}
               </Button>
-              {step < STEPS ? (
-                <Button onClick={handleNext} disabled={step === 2 && !isStep2Valid} data-testid="wizard-next">
-                  {/* Choosing a space is optional, and the button says so */}
-                  {t(step === 5 && !verificatorSpace ? 'setup_wizard_btn_skip' : 'setup_wizard_btn_next')}
-                </Button>
-              ) : (
-                <Button onClick={handleFinish} data-testid="wizard-finish">
-                  {t('setup_wizard_btn_finish')}
-                </Button>
-              )}
-            </div>
-          )}
-        </div>
+            ) : (
+              <Button
+                className="flex-1"
+                onClick={() => goTo(questions[position]!)}
+                disabled={!hasTarget}
+                data-testid="wizard-next"
+              >
+                {t('setup_wizard_btn_next')}
+              </Button>
+            )}
+          </div>
+        )}
       </div>
-      <div className="relative hidden bg-scene-sky lg:block">
-        <div className="sticky top-0 h-svh overflow-hidden">
-          {isWide && (
-            <Suspense>
-              <SetupScene />
-            </Suspense>
-          )}
-        </div>
-      </div>
-    </div>
+    </SetupLayout>
   );
 }

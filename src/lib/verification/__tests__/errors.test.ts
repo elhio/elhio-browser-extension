@@ -25,10 +25,10 @@ describe('describeVerifyError', () => {
     expect(describeVerifyError(new ApiError('technical detail', status))).toEqual({ error: key });
   });
 
-  it('leads to the settings where the user can fix it', () => {
+  it('leads to where the user can fix it', () => {
     expect(describeVerifyError(new ApiError('', 402))).toEqual({
       error: 'verify_error_out_of_tokens',
-      remedy: 'account',
+      remedy: 'tokens',
     });
     expect(describeVerifyError(new ApiError('', 404))).toEqual({
       error: 'verify_error_space_gone',

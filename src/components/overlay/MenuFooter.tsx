@@ -4,10 +4,12 @@ import { cn } from 'cn';
 import { ForwardIcon, ThumbsDownIcon, ThumbsUpIcon } from 'lucide-react';
 
 import { buttonVariants } from '@/components/ui/variants';
-import { t } from '@/lib/i18n';
-import { websiteAuthUrl } from '@/lib/website/urls';
+import { t, type MessageKey } from '@/lib/i18n';
+import { BUY_TOKENS_HASH } from '@/lib/account/buyTokensInApp';
+import { websiteAuthUrl, websiteBillingUrl } from '@/lib/website/urls';
 import { lookCloser } from '@/lib/overlay/lookCloser';
-import type { OverlayEntry, OverlaySettings } from '@/lib/overlay/store';
+import { menuActions, type MenuActionKind } from '@/lib/overlay/menuActions';
+import { clearVerifyError, type OverlayEntry, type OverlaySettings } from '@/lib/overlay/store';
 import {
   getCurrentAction,
   hideImage,
@@ -16,11 +18,38 @@ import {
   revealImage,
 } from '@/lib/overlay/applyAction';
 import { openTab } from '@/lib/messaging/openTab';
+import { MenuButton } from './MenuButton';
 
-interface MenuAction {
-  label: string;
-  run: () => void;
-  disabled?: boolean;
+const LABEL_KEYS: Record<MenuActionKind, MessageKey> = {
+  reveal: 'menu_action_reveal',
+  hide: 'menu_action_hide',
+  verify: 'menu_action_verify',
+  login: 'settings_account_sign_in',
+  chooseSpace: 'menu_action_choose_space',
+  buyTokens: 'settings_account_buy_tokens',
+};
+
+/**
+ * Where the way to the closer check leads, if it is on another page.
+ *
+ * - Logging in must land on the login page, not the site root: the root is the marketing page and carries the
+ *   pricing table, which makes a "Log in" button read as a purchase call-to-action (guideline 3.1.1).
+ * - Safari may not link to a payment page (guideline 3.1.1(a)), and a website can't open the app: there the settings
+ *   page opens the app's token store.
+ */
+function pageOf(kind: MenuActionKind): string | null {
+  switch (kind) {
+    case 'login':
+      return websiteAuthUrl('login');
+    case 'chooseSpace':
+      return browser.runtime.getURL('/options.html#spaces');
+    case 'buyTokens':
+      return import.meta.env.SAFARI
+        ? browser.runtime.getURL(`/options.html${BUY_TOKENS_HASH}`)
+        : websiteBillingUrl({ bundle: true });
+    default:
+      return null;
+  }
 }
 
 interface MenuFooterProps {
@@ -35,64 +64,43 @@ interface MenuFooterProps {
 }
 
 /**
- * What can be done with the image: one main action, at most one other beside it, and, once Elhio has
- * looked closer, sharing and the two thumbs, as below a result on the website.
+ * What can be done with the image: the next step in the right corner, uncovering the image beside it, and on
+ * the left, once Elhio has looked closer, sharing and the two thumbs, as below a result on the website.
  */
 export function MenuFooter({ entry, settings, canFeedback, feedbackGiven, onFeedback, onShare }: MenuFooterProps) {
   const [, force] = useReducer((n: number) => n + 1, 0);
 
   const element = entry.element;
-  const signedIn = !!settings.token;
   const action = getCurrentAction();
   const coverable = isImageFlaggedForAction(element) && (action === 'blur' || action === 'hide');
-  const verifyDone = entry.verify.state === 'done';
+  const actions = menuActions({
+    signedIn: !!settings.token,
+    hasSpace: !!settings.verificatorSpace,
+    verify: entry.verify,
+    cover: !coverable ? null : isImageRevealed(element) ? 'uncovered' : 'covered',
+  });
 
-  // What the page shows of the image: uncover it, or cover it again
-  const cover: MenuAction | undefined = !coverable
-    ? undefined
-    : isImageRevealed(element)
-      ? { label: t('menu_action_hide'), run: () => { hideImage(element); force(); } }
-      : { label: t('menu_action_reveal'), run: () => { revealImage(element); force(); } };
+  const run = (kind: MenuActionKind) => {
+    const page = pageOf(kind);
+    if (page) {
+      openTab(page);
+      // Whoever comes back with tokens or a space can try again
+      clearVerifyError(entry.src);
+    } else if (kind === 'verify') {
+      void lookCloser(entry.src);
+    } else {
+      (kind === 'reveal' ? revealImage : hideImage)(element);
+      force();
+    }
+  };
 
-  // The closer check, or what it still needs
-  let closer: MenuAction;
-  if (entry.verify.state === 'pending') {
-    closer = { label: t('menu_action_verifying'), run: () => {}, disabled: true };
-  } else if (!signedIn) {
-    // Must land on the login page, not the site root: the root is the marketing page and carries the
-    // pricing table, which makes a "Log in" button read as a purchase call-to-action (guideline 3.1.1).
-    closer = { label: t('menu_action_signin'), run: () => openTab(websiteAuthUrl('login')) };
-  } else if (!settings.verificatorSpace) {
-    closer = {
-      label: t('menu_action_choose_space'),
-      run: () => openTab(browser.runtime.getURL('/options.html#spaces')),
-    };
-  } else {
-    closer = { label: t('menu_action_verify'), run: () => void lookCloser(entry.src), disabled: verifyDone };
-  }
-
-  // A check that is done has nothing left to offer, so uncovering the image comes first then
-  const [main, other] = verifyDone && cover ? [cover] : [closer, cover];
+  if (actions.length === 0 && !canFeedback) return null;
   const reacted = feedbackGiven !== undefined;
 
   return (
-    <div className="flex gap-2 px-4 pb-4">
-      {[main, other].map(
-        (item, index) =>
-          item && (
-            <button
-              key={index}
-              type="button"
-              onClick={item.run}
-              disabled={item.disabled}
-              className={cn(buttonVariants({ variant: index === 0 ? 'default' : 'outline' }), 'min-w-0 flex-1 cursor-pointer')}
-            >
-              <span className="truncate">{item.label}</span>
-            </button>
-          )
-      )}
+    <div className="flex items-center gap-2 px-4 pb-4">
       {canFeedback && (
-        <>
+        <div role="group" aria-label={t('menu_result_actions')} className="flex">
           <IconAction label={t('menu_share_title')} onClick={onShare}>
             <ForwardIcon aria-hidden="true" />
           </IconAction>
@@ -112,12 +120,28 @@ export function MenuFooter({ entry, settings, canFeedback, feedbackGiven, onFeed
           >
             <ThumbsUpIcon aria-hidden="true" />
           </IconAction>
-        </>
+        </div>
+      )}
+      {actions.length > 0 && (
+        <div className="ml-auto flex flex-wrap justify-end gap-2">
+          {actions.map((kind, index) => (
+            <MenuButton
+              key={kind}
+              // Covering the image again is never the next step, so it stays quiet even in the corner
+              variant={index === actions.length - 1 && kind !== 'hide' ? 'default' : 'outline'}
+              busy={kind === 'verify' && entry.verify.state === 'pending'}
+              onClick={() => run(kind)}
+            >
+              {t(LABEL_KEYS[kind])}
+            </MenuButton>
+          ))}
+        </div>
       )}
     </div>
   );
 }
 
+/** One of the joined buttons, like the website's button group. */
 function IconAction({
   label,
   onClick,
@@ -142,8 +166,8 @@ function IconAction({
       disabled={disabled}
       className={cn(
         buttonVariants({ variant: 'outline', size: 'icon' }),
-        'cursor-pointer',
-        chosen && 'bg-muted disabled:opacity-100'
+        'cursor-pointer rounded-none not-first:border-l-0 first:rounded-l-lg last:rounded-r-lg focus-visible:z-10',
+        chosen && 'bg-muted disabled:opacity-100 dark:bg-muted'
       )}
     >
       {children}

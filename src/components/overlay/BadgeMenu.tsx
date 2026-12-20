@@ -1,40 +1,31 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { browser } from 'wxt/browser';
-import { cn } from 'cn';
 
-import { buttonVariants } from '@/components/ui/variants';
-import { t, type MessageKey } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
 import type { DetectionCategory } from '@/lib/detection';
 import { closeMenu, recordFeedback, recordShare, type OverlayEntry } from '@/lib/overlay/store';
 import { focusActivatedRing } from '@/lib/overlay/badgeLayer';
 import { loadMenuFont } from '@/lib/overlay/menuFont';
 import { resolveTargetView } from '@/lib/overlay/targetView';
-import { openTab } from '@/lib/messaging/openTab';
 import { submitReaction, type SubmitReactionResponse } from '@/lib/messaging/reactionMessages';
-import type { VerifyRemedy } from '@/lib/verification/errors';
 import { useMenuSnapshot } from './useMenuSnapshot';
 import { TargetTabs } from './TargetTabs';
 import { TAB_LABEL_KEYS } from './targetLabels';
 import { TargetPanel } from './TargetPanel';
 import { MenuFooter } from './MenuFooter';
-import { FeedbackForm } from './FeedbackForm';
-import { isFeedbackSettled, type FeedbackStatus } from './feedbackStatus';
-import { ErrorNote } from './ErrorNote';
+import { FeedbackForm, type FeedbackStatus } from './FeedbackForm';
 import { ShareForm } from './ShareForm';
 
 const CATEGORY_ORDER: DetectionCategory[] = ['aiGenerated', 'violent', 'explicit'];
 const MENU_WIDTH = 320;
+/** The menu's distance to the window's edges. */
+const EDGE_PX = 8;
+/** From the image's top to the menu's, so that the ring stays visible. */
+const BELOW_RING_PX = 32;
 /** Keep the menu open while the pointer is within this many px of it. */
 const PROXIMITY_PX = 48;
 const CLOSE_GRACE_MS = 300;
 
 type MenuMode = 'result' | 'feedback' | 'share';
-
-/** The button next to an error, named after what the settings card it opens (by its id) is for. */
-const REMEDY_LABEL_KEYS: Record<VerifyRemedy, MessageKey> = {
-  account: 'settings_account_buy_tokens',
-  spaces: 'menu_action_choose_space',
-};
 
 interface FeedbackContext {
   src: string;
@@ -89,6 +80,8 @@ export function BadgeMenu() {
   const { openTarget, entry, settings } = useMenuSnapshot();
   const menuRef = useRef<HTMLDivElement>(null);
   const reactedRef = useRef(false);
+  /** Whether the pointer has been at the menu since its content last changed; only then can it leave. */
+  const pointerNear = useRef(false);
   const sendingFor = useRef<FeedbackContext | null>(null);
   const [active, setActive] = useState<DetectionCategory>('aiGenerated');
   const [prevSrc, setPrevSrc] = useState<string | null>(null);
@@ -115,10 +108,16 @@ export function BadgeMenu() {
   const activeTab = tabs.includes(active) ? active : (tabs[0] ?? 'aiGenerated');
   const verifyData = entry?.verify.state === 'done' ? entry.verify.data : undefined;
   const activeItem = verifyData?.results.find((item) => item.category === activeTab);
-  const remedy = entry?.verify.state === 'error' ? entry.verify.remedy : undefined;
   const canFeedback = Boolean(verifyData && activeItem);
-  // A form being filled in keeps the menu open; the confirmation after it doesn't.
-  const locked = verifying || (mode !== 'result' && !isFeedbackSettled(feedback));
+  // A form being filled in keeps the menu open
+  const locked = verifying || mode !== 'result';
+
+  /** Back from a form. The thumb that was given is marked there. */
+  const showResult = () => {
+    setMode('result');
+    setFeedbackCtx(null);
+    setShareCtx(null);
+  };
 
   const startFeedback = (isPositive: boolean) => {
     if (!verifyData || !activeItem || !src) return;
@@ -137,7 +136,6 @@ export function BadgeMenu() {
 
   const startShare = () => {
     if (!verifyData || !activeItem || !src) return;
-    setFeedback({ state: 'editing' });
     setShareCtx({ src, targetId: activeItem.targetId, predictionId: verifyData.predictionId });
     setMode('share');
   };
@@ -152,11 +150,8 @@ export function BadgeMenu() {
     const response = await sendReaction(ctx, keyValue, description);
     // The menu may have been closed, or opened for another result, while the answer was on its way
     if (sendingFor.current !== ctx) return;
-    setFeedback(
-      response.success
-        ? { state: 'sent', mediaKept: response.mediaKept }
-        : { state: 'failed', error: response.error, alreadyGiven: response.alreadyGiven }
-    );
+    if (response.success) showResult();
+    else setFeedback({ state: 'failed', error: response.error, alreadyGiven: response.alreadyGiven });
   };
 
   // The thumb is the answer, so it counts even when the form is closed without one, as on the
@@ -173,17 +168,29 @@ export function BadgeMenu() {
     };
   }, [mode, feedbackCtx]);
 
-  // Anchor to the top-right of the image's *visible* box
+  // Anchor to the top-right of the image's *visible* box, and stay in the window when the content grows
   useLayoutEffect(() => {
     const anchor = openTarget?.anchor;
-    if (!anchor) return;
+    const menu = menuRef.current;
+    if (!anchor || !menu) return;
 
-    const height = menuRef.current?.offsetHeight ?? 240;
-    const left = Math.max(8, Math.min(anchor.right - MENU_WIDTH, window.innerWidth - MENU_WIDTH - 8));
-    let top = anchor.top + 32;
-    if (top + height > window.innerHeight - 8) top = Math.max(8, window.innerHeight - height - 8);
-    setPos({ top, left });
+    const place = () => {
+      const { width, height } = menu.getBoundingClientRect();
+      const left = Math.max(EDGE_PX, Math.min(anchor.right - width, window.innerWidth - width - EDGE_PX));
+      const top = Math.max(EDGE_PX, Math.min(anchor.top + BELOW_RING_PX, window.innerHeight - height - EDGE_PX));
+      setPos((previous) => (previous.top === top && previous.left === left ? previous : { top, left }));
+    };
+    place();
+
+    const observer = new ResizeObserver(place);
+    observer.observe(menu);
+    return () => observer.disconnect();
   }, [openTarget?.anchor]);
+
+  // Another view may be so much smaller that the pointer is suddenly far away, without having moved
+  useEffect(() => {
+    pointerNear.current = false;
+  }, [mode, entry?.verify.state]);
 
   // The keyboard moves into the menu when it opens, and back to the ring when it closes
   useEffect(() => {
@@ -195,6 +202,11 @@ export function BadgeMenu() {
       if (document.activeElement === document.body) focusActivatedRing();
     };
   }, [src]);
+
+  // The button that changed the view is gone, so the keyboard would be back at the page's start
+  useEffect(() => {
+    menuRef.current?.focus({ preventScroll: true });
+  }, [mode]);
 
   // Proximity auto-close (suspended while verifying or in a form) + Escape.
   useEffect(() => {
@@ -221,8 +233,9 @@ export function BadgeMenu() {
       const dy = Math.max(rect.top - event.clientY, 0, event.clientY - rect.bottom);
 
       if (Math.hypot(dx, dy) <= PROXIMITY_PX) {
+        pointerNear.current = true;
         clearTimer();
-      } else if (!timer) {
+      } else if (pointerNear.current && !timer) {
         timer = setTimeout(closeMenu, CLOSE_GRACE_MS);
       }
     };
@@ -248,8 +261,12 @@ export function BadgeMenu() {
       role="dialog"
       aria-label={t('popover_title')}
       tabIndex={-1}
-      style={{ top: pos.top, left: pos.left, width: MENU_WIDTH }}
-      className="fixed z-[2147483647] rounded-xl bg-popover font-sans text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/10 outline-none"
+      style={{
+        ...pos,
+        width: `min(${MENU_WIDTH}px, 100vw - ${2 * EDGE_PX}px)`,
+        maxHeight: `calc(100dvh - ${2 * EDGE_PX}px)`,
+      }}
+      className="fixed z-[2147483647] overflow-y-auto rounded-xl bg-popover font-sans text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/10 outline-none"
     >
       {mode === 'feedback' && feedbackCtx ? (
         <FeedbackForm
@@ -258,6 +275,7 @@ export function BadgeMenu() {
           reactions={feedbackCtx.reactions}
           status={feedback}
           onSend={handleSendFeedback}
+          onBack={showResult}
           onClose={closeMenu}
         />
       ) : mode === 'share' && shareCtx ? (
@@ -266,34 +284,21 @@ export function BadgeMenu() {
           targetId={shareCtx.targetId}
           existingUrl={entry.verify.shares?.[shareCtx.targetId]}
           onShared={(url) => recordShare(shareCtx.src, shareCtx.targetId, url)}
+          onBack={showResult}
           onClose={closeMenu}
         />
       ) : (
         <>
-          <TargetTabs tabs={tabs} active={activeTab} onSelect={setActive} onClose={closeMenu} />
-          <TargetPanel category={activeTab} entry={entry} />
-          {entry.verify.state === 'error' && (
-            <div className="flex items-center gap-3 px-4 pb-4">
-              <ErrorNote>{entry.verify.error || t('badge_error_verify')}</ErrorNote>
-              {remedy && (
-                <button
-                  type="button"
-                  onClick={() => openTab(browser.runtime.getURL(`/options.html#${remedy}`))}
-                  className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'cursor-pointer')}
-                >
-                  {t(REMEDY_LABEL_KEYS[remedy])}
-                </button>
-              )}
-            </div>
-          )}
-            <MenuFooter
-              entry={entry}
-              settings={settings}
-              canFeedback={canFeedback}
-              feedbackGiven={activeItem ? entry.verify.feedback?.[activeItem.targetId] : undefined}
-              onFeedback={startFeedback}
-              onShare={startShare}
-            />
+          <TargetTabs entry={entry} tabs={tabs} active={activeTab} onSelect={setActive} onClose={closeMenu} />
+          <TargetPanel category={activeTab} entry={entry} settings={settings} />
+          <MenuFooter
+            entry={entry}
+            settings={settings}
+            canFeedback={canFeedback}
+            feedbackGiven={activeItem ? entry.verify.feedback?.[activeItem.targetId] : undefined}
+            onFeedback={startFeedback}
+            onShare={startShare}
+          />
         </>
       )}
     </div>

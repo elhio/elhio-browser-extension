@@ -249,6 +249,14 @@ export function recordShare(src: string, targetId: string, url: string): void {
   emit();
 }
 
+/** Forgets a failed closer check, so that it can be tried again. */
+export function clearVerifyError(src: string): void {
+  const entry = entries.get(src);
+  if (entry?.verify.state !== 'error') return;
+  entry.verify = { state: 'idle' };
+  emit();
+}
+
 /** Runs external verification for a src, driving the entry's verify state (single-flight). */
 export async function runVerify(src: string): Promise<void> {
   const entry = entries.get(src);

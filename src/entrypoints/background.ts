@@ -14,6 +14,8 @@ import {
   type VerifyImageResponse
 } from '@/lib/messaging/verifyMessages';
 import { isOpenTabRequest } from '@/lib/messaging/openTab';
+import { isColorSchemeReport } from '@/lib/messaging/colorSchemeMessages';
+import { restoreToolbarIcon, showToolbarIcon } from '@/lib/toolbar/toolbarIcon';
 import { createCheckGate, isAppSyncRequest } from '@/lib/messaging/appSync';
 import {
   isStoreHandoverRequest,
@@ -176,6 +178,9 @@ export default defineBackground({
       if (details.reason === 'install' && !import.meta.env.SAFARI) void openSetupOnce();
     });
 
+    // Firefox switches the icon by itself (`theme_icons`).
+    if (!import.meta.env.FIREFOX) void restoreToolbarIcon();
+
     if (import.meta.env.SAFARI) {
       // Setup happens in the container app on Safari, so no setup tab opens here; the popup and
       // `setup.html` send people to the app.
@@ -203,6 +208,12 @@ export default defineBackground({
       // Returning the promise keeps the non-persistent page alive until the change is taken.
       if (import.meta.env.SAFARI && isAppSyncRequest(message)) {
         return checkWithApp().then(() => undefined);
+      }
+
+      // PATH 0.5: a page says whether the system is light or dark, for the toolbar icon. Returning the
+      // promise keeps a non-persistent background alive until the icon is set.
+      if (!import.meta.env.FIREFOX && isColorSchemeReport(message)) {
+        return respondAsync(showToolbarIcon(message.scheme), sendResponse);
       }
 
       // PATH 1: classification
@@ -373,14 +384,14 @@ export default defineBackground({
       if (isSubmitReactionRequest(message)) {
         const work = (async (): Promise<SubmitReactionResponse> => {
           try {
-            const reaction = await createReaction({
+            await createReaction({
               predictionId: message.predictionId,
               targetId: message.targetId,
               isPositive: message.isPositive,
               keyValue: message.keyValue,
               description: message.description
             });
-            return { success: true, mediaKept: reaction.media_kept };
+            return { success: true };
           } catch (error) {
             console.warn('[Elhio] Failed to submit reaction:', error);
             return { success: false, ...describeReactionError(error) };

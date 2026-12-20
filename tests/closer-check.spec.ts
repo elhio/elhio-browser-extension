@@ -1,6 +1,6 @@
 import type { BrowserContext, Page, Worker } from "@playwright/test";
 
-import { test, expect, seedSettings, signedIn, API_ORIGIN } from "./fixtures";
+import { test, expect, seedSettings, signedIn, API_ORIGIN, WEBSITE_ORIGIN } from "./fixtures";
 import { serveImagePage, type ImagePage } from "./pages/imagePage";
 
 /** An access token naming a user, which a check needs; nothing verifies it here. */
@@ -141,7 +141,11 @@ test("feedback says what became of it, and is taken once", async ({ page, contex
   await expect(page.getByText("The feedback couldn't be sent. Try again in a moment.")).toBeVisible();
   await expect(page.getByLabel("Note")).toHaveValue("looks generated");
   await action(page, "Send feedback").click();
-  await expect(page.getByText("Thanks, feedback sent", { exact: true })).toBeVisible();
+
+  // Back at the result, where the thumb is marked; nothing else is said about it
+  await expect(page.getByText("Closer verdict 4")).toBeVisible();
+  await expect(action(page, "Mark as incorrect")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText(/thanks/i)).toHaveCount(0);
 
   const reactions = sent.filter(({ path }) => path === "/reactions");
   expect(reactions).toHaveLength(2);
@@ -158,6 +162,44 @@ test("feedback says what became of it, and is taken once", async ({ page, contex
   await expect(action(page, "Mark as incorrect")).toBeDisabled();
   await expect(action(page, "Mark as incorrect")).toHaveAttribute("aria-pressed", "true");
   await expect(action(page, "Mark as correct")).toBeDisabled();
+});
+
+test("skipping the details sends the bare answer once and leads back to the result", async ({
+  page,
+  context,
+  serviceWorker,
+}) => {
+  site = await serveImagePage({ flagged: false });
+  const sent = await stubApi(context, { score: 4 });
+  await openImage(page, serviceWorker, site, false);
+  await lookCloser(page).click();
+
+  await action(page, "Mark as correct").click();
+  await action(page, "Skip").click();
+  await expect(action(page, "Mark as correct")).toHaveAttribute("aria-pressed", "true");
+
+  await action(page, "Close").click();
+  await openMenu(page);
+  await expect(action(page, "Mark as correct")).toHaveAttribute("aria-pressed", "true");
+  expect(sent.filter(({ path }) => path === "/reactions").map(({ body }) => body)).toEqual([
+    { prediction_id: "p1", target_id: "t1", is_positive: true, key_value: null, description: null },
+  ]);
+});
+
+test("feedback that was given before says so, and leads back", async ({ page, context, serviceWorker }) => {
+  site = await serveImagePage({ flagged: false });
+  await stubApi(context, { score: 4, refuse: { "/reactions": [409] } });
+  await openImage(page, serviceWorker, site, false);
+  await lookCloser(page).click();
+
+  await action(page, "Mark as correct").click();
+  await action(page, "Send feedback").click();
+  await expect(page.getByText("You already gave feedback on this result.")).toBeVisible();
+
+  await action(page, "Back").click();
+  await expect(page.getByText("Closer verdict 4")).toBeVisible();
+  await expect(action(page, "Mark as correct")).toBeDisabled();
+  await expect(action(page, "Mark as incorrect")).toBeDisabled();
 });
 
 test("closing the feedback form still sends the bare answer", async ({ page, context, serviceWorker }) => {
@@ -185,17 +227,23 @@ test("sharing twice shows the same link", async ({ page, context, serviceWorker 
 
   const link = page.locator('input[value="https://elhio.test/a/s1"]');
   await action(page, "Share result").click();
+  await action(page, "Cancel").click();
+  await expect(page.getByText("Closer verdict 4")).toBeVisible();
+
+  await action(page, "Share result").click();
   await action(page, "Create link").click();
   await expect(link).toBeVisible();
 
-  await action(page, "Close").click();
-  await openMenu(page);
+  await action(page, "Back").click();
   await action(page, "Share result").click();
   await expect(link).toBeVisible();
-  expect(sent.filter(({ path }) => path === "/predictions/shares")).toHaveLength(1);
+  const shares = sent.filter(({ path }) => path === "/predictions/shares");
+  expect(shares).toHaveLength(1);
+  // 24 hours unless something else is chosen, as on the website
+  expect(shares[0]!.body).toMatchObject({ expires_in: 1 });
 });
 
-test("out of tokens leads to the account settings", async ({ page, context, serviceWorker }) => {
+test("out of tokens leads to where they are sold", async ({ page, context, serviceWorker }) => {
   site = await serveImagePage({ flagged: false });
   await stubApi(context, { score: 4, refuse: { "/predictions": [402] } });
   await openImage(page, serviceWorker, site, false);
@@ -203,11 +251,127 @@ test("out of tokens leads to the account settings", async ({ page, context, serv
 
   await expect(page.getByText("You're out of tokens for this billing cycle.", { exact: false })).toBeVisible();
   await expect(page.getByText("Technical English")).toHaveCount(0);
+  // The same check would fail again until there are tokens
+  await expect(lookCloser(page)).toHaveCount(0);
 
-  const [settings] = await Promise.all([context.waitForEvent("page"), action(page, "Buy tokens").click()]);
-  await expect(settings).toHaveURL(/options\.html#account$/);
-  await expect(settings.getByRole("heading", { name: "Account" })).toBeInViewport();
+  await context.route(`${WEBSITE_ORIGIN}/**`, (route) => route.fulfill({ contentType: "text/html", body: "stub" }));
+  const [billing] = await Promise.all([context.waitForEvent("page"), action(page, "Buy tokens").click()]);
+  await billing.waitForURL(/\/settings\/billing\?.*card=bundle/);
+
+  // Back from there, it can be tried again
+  await page.bringToFront();
+  await lookCloser(page).click();
+  await expect(page.getByText("Closer verdict 4")).toBeVisible();
 });
+
+test("the next step is always in the right corner", async ({ page, context, serviceWorker }) => {
+  site = await serveImagePage({ flagged: true });
+  await stubApi(context, { score: 96 });
+  const image = await openImage(page, serviceWorker, site, true);
+  const menu = page.getByRole("dialog", { name: "Elhio" });
+
+  const place = async (name: string) => {
+    const [box, frame] = [(await action(page, name).boundingBox())!, (await menu.boundingBox())!];
+    return { left: box.x - frame.x, right: frame.x + frame.width - box.x - box.width };
+  };
+  const CORNER = 16;
+
+  expect((await place("Look closer")).right).toBeCloseTo(CORNER, 0);
+  expect((await place("Show image")).right).toBeGreaterThan(100);
+
+  await lookCloser(page).click();
+  await expect(page.getByText("Closer verdict 96")).toBeVisible();
+  await expect(lookCloser(page)).toHaveCount(0);
+  expect((await place("Show image")).right).toBeCloseTo(CORNER, 0);
+  expect((await place("Share result")).left).toBeCloseTo(CORNER, 0);
+
+  await action(page, "Show image").click();
+  await expect(image).not.toHaveClass(/elhio-action-blur/);
+  expect((await place("Hide again")).right).toBeCloseTo(CORNER, 0);
+
+  // The finding stays in sight from another target's tab
+  await page.getByRole("tab", { name: "Violent" }).click();
+  await expect(page.getByRole("tab", { name: /AI-generated\s+Closer verdict 96/ })).toBeVisible();
+  await expect(action(page, "Share result")).toHaveCount(0);
+});
+
+test("without an account the menu says what it is for", async ({ page, context, serviceWorker }) => {
+  site = await serveImagePage({ flagged: false });
+  await stubApi(context, { score: 4 });
+  await openImage(page, serviceWorker, site, false);
+  await expect(page.getByText("to have Elhio look closer.")).toHaveCount(0);
+
+  await seedSettings(serviceWorker, { hasCompletedSetup: true, hasPromptedSetup: true, detectionAction: "blur" });
+  await expect(page.getByText("Log in to have Elhio look closer.")).toBeVisible();
+
+  await context.route(`${WEBSITE_ORIGIN}/**`, (route) => route.fulfill({ contentType: "text/html", body: "stub" }));
+  const [login] = await Promise.all([context.waitForEvent("page"), action(page, "Log in").click()]);
+  await login.waitForURL(/\/login|mode=login|auth/);
+});
+
+test("the menu stays in the window when the result makes it grow", async ({ page, context, serviceWorker }) => {
+  await page.setViewportSize({ width: 800, height: 240 });
+  site = await serveImagePage({ flagged: false });
+  await stubApi(context, { score: 4 });
+  await openImage(page, serviceWorker, site, false);
+  const menu = page.getByRole("dialog", { name: "Elhio" });
+  const before = (await menu.boundingBox())!;
+
+  await lookCloser(page).click();
+  await expect(page.getByText("The closer explanation")).toBeVisible();
+
+  await expect.poll(async () => (await menu.boundingBox())!.y).toBeLessThan(before.y);
+  const after = (await menu.boundingBox())!;
+  expect(after.y + after.height).toBeLessThanOrEqual(240 - 8);
+
+  // On the narrowest phones it keeps its distance on both sides
+  await page.setViewportSize({ width: 320, height: 480 });
+  await expect.poll(async () => (await menu.boundingBox())!.width).toBe(304);
+});
+
+test("a result stays open when the form before it was larger", async ({ page, context, serviceWorker }) => {
+  site = await serveImagePage({ flagged: false });
+  await stubApi(context, { score: 4 });
+  await openImage(page, serviceWorker, site, false);
+  await lookCloser(page).click();
+  await action(page, "Mark as incorrect").click();
+  await action(page, "Skip").click();
+  await expect(page.getByText("Closer verdict 4")).toBeVisible();
+
+  // The pointer is still where "Skip" was, far below the result, and moves a little
+  const { x, y, height } = (await page.getByRole("dialog", { name: "Elhio" }).boundingBox())!;
+  await page.mouse.move(x + 200, y + height + 80);
+  await page.mouse.move(x + 204, y + height + 84);
+  await page.waitForTimeout(500);
+  await expect(page.getByText("Closer verdict 4")).toBeVisible();
+
+  // Once it has been at the menu, leaving closes it, as before
+  await page.mouse.move(x + 100, y + 20);
+  // The browser merges moves within one frame
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.mouse.move(x + 100, y + height + 120);
+  await expect(page.getByRole("dialog", { name: "Elhio" })).toHaveCount(0);
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`the menu has the popup's background in ${colorScheme} mode`, async ({
+    page,
+    context,
+    serviceWorker,
+    extensionId,
+  }) => {
+    site = await serveImagePage({ flagged: false });
+    await stubApi(context, { score: 4 });
+    await page.emulateMedia({ colorScheme });
+    await openImage(page, serviceWorker, site, false);
+
+    const popup = await context.newPage();
+    await popup.emulateMedia({ colorScheme });
+    await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+    const background = await popup.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    await expect(page.getByRole("dialog", { name: "Elhio" })).toHaveCSS("background-color", background);
+  });
+}
 
 test("the menu works by keyboard and keeps its size on any page", async ({ page, context, serviceWorker }) => {
   site = await serveImagePage({ flagged: false });

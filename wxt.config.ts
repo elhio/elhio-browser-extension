@@ -11,7 +11,7 @@ export default defineConfig({
   srcDir: 'src',
   modules: ['@wxt-dev/module-react', '@wxt-dev/auto-icons'],
   autoIcons: {
-    baseIconPath: 'assets/logo.svg',
+    baseIconPath: 'assets/tile.svg',
     sizes: [512, 256, 128, 96, 64, 48, 32, 16],
     developmentIndicator: false
   },
