@@ -5,7 +5,7 @@
   </h1>
   <p><em>A browser extension that lets you detect deepfakes and filter unwanted media content right on the webpage with Elhio</em></p>
   <p>
-    <a href="https://www.gnu.org/licenses/agpl-3.0"><img src="https://img.shields.io/badge/License-AGPL%20v3-blue.svg" alt="License: AGPL v3"></a>
+    <a href="https://opensource.org/licenses/Apache-2.0"><img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg" alt="License: Apache 2.0"></a>
     <a href="https://wxt.dev/"><img src="https://img.shields.io/badge/Built%20with-WXT-2b6cb0.svg" alt="Built with WXT"></a>
     <a href="https://github.com/elhio/elhio-browser-extension/fork"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg" alt="PRs Welcome"></a>
   </p>
@@ -106,5 +106,5 @@ We welcome contributions! Please note that all contributors must sign our automa
 
 ## License
 
-This project is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0) - see the [LICENSE](LICENSE) file 
-for details.
+This repository and its corresponding browser extension are licensed under the Apache v2.0 (Apache-2.0) - see the 
+[LICENSE](https://github.com/elhio/elhio-browser-extension/blob/main/LICENSE) file for details.
