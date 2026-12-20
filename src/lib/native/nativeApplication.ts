@@ -15,13 +15,13 @@ export const NATIVE_APPLICATION_ID = 'application.id';
  * way, and the app registers this scheme in its `CFBundleURLTypes`. Navigating to it hands off to
  * the app without unloading the page that asked, the way `mailto:` does.
  */
-export const APP_STORE_URL = 'elhio-guard://store';
+export const APP_STORE_URL = 'elhio://store';
 
-/** Guard's settings in the container app (Safari only). */
-export const APP_SETTINGS_URL = 'elhio://guard/settings';
+/** The extension's settings in the container app (Safari only). */
+export const APP_SETTINGS_URL = 'elhio://extension/settings';
 
-/** Guard's setup in the container app (Safari only). */
-export const APP_SETUP_URL = 'elhio://guard/setup';
+/** The extension's setup in the container app (Safari only). */
+export const APP_SETUP_URL = 'elhio://extension/setup';
 
 /**
  * Sends a native message and gives up after `timeoutMs`.

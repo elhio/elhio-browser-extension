@@ -80,11 +80,11 @@ async function settle(page: Page): Promise<void> {
   });
 }
 
-/** Rings live in the open `guard-menu` shadow root; each ring's own shadow is closed. */
+/** Rings live in the open `elhio-menu` shadow root; each ring's own shadow is closed. */
 function ringCount(page: Page): Promise<number> {
   return page.evaluate(() => {
-    const host = document.querySelector("guard-menu");
-    return host?.shadowRoot?.querySelectorAll("[data-guard-ring]").length ?? 0;
+    const host = document.querySelector("elhio-menu");
+    return host?.shadowRoot?.querySelectorAll("[data-elhio-ring]").length ?? 0;
   });
 }
 
@@ -98,9 +98,9 @@ function ringCount(page: Page): Promise<number> {
  */
 function badgedCount(page: Page): Promise<number> {
   return page.evaluate(() => {
-    const host = document.querySelector("guard-menu");
-    const rings = host?.shadowRoot?.querySelectorAll("[data-guard-ring]").length ?? 0;
-    return rings + document.querySelectorAll("[data-guard-badge-wrapper]").length;
+    const host = document.querySelector("elhio-menu");
+    const rings = host?.shadowRoot?.querySelectorAll("[data-elhio-ring]").length ?? 0;
+    return rings + document.querySelectorAll("[data-elhio-badge-wrapper]").length;
   });
 }
 
@@ -113,7 +113,7 @@ async function openFixture(page: Page, context: BrowserContext, html: string): P
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${FIXTURE_ORIGIN}/`);
   // The shadow host mounts even while the extension is inactive.
-  await page.waitForSelector("guard-menu", { state: "attached", timeout: 15_000 });
+  await page.waitForSelector("elhio-menu", { state: "attached", timeout: 15_000 });
   await settle(page);
 }
 
@@ -155,7 +155,7 @@ test("activating the extension does not change the page", async ({
   expect(after.cardStyles).toEqual(baseline.cardStyles);
   // No image was reparented, and the wrapper this replaced is gone for good.
   expect(after.parents).toEqual(baseline.parents);
-  expect(await page.locator("[data-guard-badge-wrapper]").count()).toBe(0);
+  expect(await page.locator("[data-elhio-badge-wrapper]").count()).toBe(0);
 });
 
 test("the shadow host does not participate in page layout", async ({
@@ -173,7 +173,7 @@ test("the shadow host does not participate in page layout", async ({
   const withHost = await measure(page);
 
   await page.evaluate(() => {
-    const host = document.querySelector("guard-menu")!;
+    const host = document.querySelector("elhio-menu")!;
     Object.assign(window, { __host: host, __next: host.nextSibling });
     host.remove();
   });
@@ -208,8 +208,8 @@ test("rings track their image and stay inside a clipping ancestor", async ({
         const image = document.querySelector(`[data-m="${name}"]`)!.getBoundingClientRect();
         const wantRight = image.right - 8;
         const wantTop = anchor === "image" ? image.top + 8 : 8;
-        const host = document.querySelector("guard-menu")!;
-        return [...host.shadowRoot!.querySelectorAll("[data-guard-ring]")].some((ring) => {
+        const host = document.querySelector("elhio-menu")!;
+        return [...host.shadowRoot!.querySelectorAll("[data-elhio-ring]")].some((ring) => {
           const rect = ring.getBoundingClientRect();
           return Math.abs(rect.right - wantRight) <= 1 && Math.abs(rect.top - wantTop) <= 1;
         });
@@ -242,8 +242,8 @@ test("rings track their image and stay inside a clipping ancestor", async ({
 
   const carouselRings = await page.evaluate(() => {
     const carousel = document.querySelector("#carousel")!.getBoundingClientRect();
-    const host = document.querySelector("guard-menu")!;
-    const inBand = [...host.shadowRoot!.querySelectorAll("[data-guard-ring]")]
+    const host = document.querySelector("elhio-menu")!;
+    const inBand = [...host.shadowRoot!.querySelectorAll("[data-elhio-ring]")]
       .map((ring) => ring.getBoundingClientRect())
       .filter((rect) => rect.top < carousel.bottom && rect.bottom > carousel.top);
     return {
@@ -261,8 +261,8 @@ test("rings track their image and stay inside a clipping ancestor", async ({
 /** Rings that are actually placed, i.e. present and not hidden by the reposition pass. */
 function visibleRingCount(page: Page): Promise<number> {
   return page.evaluate(() => {
-    const host = document.querySelector("guard-menu");
-    const rings = [...(host?.shadowRoot?.querySelectorAll("[data-guard-ring]") ?? [])];
+    const host = document.querySelector("elhio-menu");
+    const rings = [...(host?.shadowRoot?.querySelectorAll("[data-elhio-ring]") ?? [])];
     return rings.filter((ring) => getComputedStyle(ring).display !== "none").length;
   });
 }
@@ -284,8 +284,8 @@ test("every element showing a repeated URL gets its own ring", async ({
     .poll(
       () =>
         page.evaluate(() => {
-          const host = document.querySelector("guard-menu");
-          const rings = [...(host?.shadowRoot?.querySelectorAll("[data-guard-ring]") ?? [])].filter(
+          const host = document.querySelector("elhio-menu");
+          const rings = [...(host?.shadowRoot?.querySelectorAll("[data-elhio-ring]") ?? [])].filter(
             (ring) => getComputedStyle(ring).display !== "none"
           );
           const boxes = [...document.querySelectorAll('img[data-m^="dup-"]')].map((img) =>
@@ -321,9 +321,9 @@ test("badges survive a clipping, zero-height body", async ({ page, context, serv
   // The tell: the <body> border box does not reach the badged images, so treating it as a clipping
   // ancestor would have emptied their visible box and hidden the rings.
   const escapesBody = await page.evaluate(() => {
-    const host = document.querySelector("guard-menu");
+    const host = document.querySelector("elhio-menu");
     const bodyBottom = document.body.getBoundingClientRect().bottom;
-    return [...(host?.shadowRoot?.querySelectorAll("[data-guard-ring]") ?? [])].some(
+    return [...(host?.shadowRoot?.querySelectorAll("[data-elhio-ring]") ?? [])].some(
       (ring) =>
         getComputedStyle(ring).display !== "none" && ring.getBoundingClientRect().top > bodyBottom
     );

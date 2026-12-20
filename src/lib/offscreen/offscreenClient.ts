@@ -8,7 +8,7 @@ import {
 } from '@/lib/messaging/offscreenIframeMessages';
 
 const OFFSCREEN_DOCUMENT_PATH = '/offscreen.html';
-const OFFSCREEN_IFRAME_ID = 'guard-offscreen-frame';
+const OFFSCREEN_IFRAME_ID = 'elhio-offscreen-frame';
 /** Fail a request if the iframe never replies, so a lost message doesn't leak a pending entry. */
 const REPLY_TIMEOUT_MS = 60_000;
 
@@ -95,7 +95,7 @@ export async function classifyViaOffscreenIframe(
   });
 
   const request: OffscreenIframeRequest = {
-    __guardOffscreenRequest: true,
+    __elhioOffscreenRequest: true,
     id,
     candidates,
     targets,

@@ -1,115 +1,64 @@
-import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
-import { RadioCard } from '@/components/ui/RadioCard';
-import { t, type MessageKey } from '@/lib/i18n';
-import { fetchUserProfile, fetchUserSpaces } from '@/lib/api';
+import { ChoiceCard } from '@/components/ui/ChoiceCard';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Spinner } from '@/components/ui/spinner';
+import type { KnownSpace } from '@/lib/account/lastAccount';
+import { profileQuery, useSpaces } from '@/lib/account/useAccount';
+import { t } from '@/lib/i18n';
 import type { TargetsState } from '@/lib/detection';
-import {
-  checkSpaceEligibility,
-  formatSpaceDescription,
-  type EligibilityReason,
-} from '@/lib/verification/eligibility';
-
-const REASON_KEYS: Record<EligibilityReason, MessageKey> = {
-  media: 'setup_verificator_error_media',
-  aiGenerated: 'setup_verificator_error_target_ai',
-  violent: 'setup_verificator_error_target_violent',
-  explicit: 'setup_verificator_error_target_explicit',
-};
+import { describeProblem, describeSpace } from '@/lib/verification/describeSpace';
+import { checkSpaceEligibility } from '@/lib/verification/eligibility';
+import { SetupStep } from './SetupStep';
 
 interface VerificatorSelectionStepProps {
-  token: string | null;
-  isAuthenticated: boolean;
+  /** Who is signed in (see `sessionKey`). */
+  session: string;
   selectedSpace: string | null;
   targets: TargetsState;
-  onSelect: (spaceId: string) => void;
+  /** `null` keeps every check on the device. */
+  onSelect: (space: KnownSpace | null) => void;
 }
 
-export function VerificatorSelectionStep({
-  token,
-  isAuthenticated,
-  selectedSpace,
-  targets,
-  onSelect
-}: VerificatorSelectionStepProps) {
-  const { data: user, isLoading: isUserLoading } = useQuery({
-    queryKey: ['userProfile', token],
-    queryFn: () => fetchUserProfile(),
-    enabled: !!token && isAuthenticated,
-    staleTime: 1000 * 60 * 5,
-  });
-
-  const { data: spaces = [], isLoading: isSpacesLoading } = useQuery({
-    queryKey: ['userSpaces', token, user?.id],
-    queryFn: () => fetchUserSpaces(user!.id),
-    enabled: !!token && !!user?.id && isAuthenticated,
-    staleTime: 1000 * 60 * 5,
-  });
-
-  const isLoading = isUserLoading || isSpacesLoading;
-
-  const descriptionLabels = {
-    and: t('space_conj_and'),
-    mediaImage: t('space_media_image'),
-    mediaVideo: t('space_media_video'),
-    fallbackModel: t('space_fallback_model'),
-    template: t('space_desc_template'),
-    noDescFallback: t('setup_verificator_no_desc_fallback'),
-  };
-
-  useEffect(() => {
-    if (selectedSpace && spaces.length > 0) {
-      const activeSpace = spaces.find(s => s.id === selectedSpace);
-      if (activeSpace) {
-        const { eligible } = checkSpaceEligibility(activeSpace, targets);
-        if (!eligible) {
-          queueMicrotask(() => {
-            onSelect('');
-          });
-        }
-      }
-    }
-  }, [selectedSpace, spaces, targets, onSelect]);
+/** The space that closer checks run in. A space that doesn't suit the targets can't be chosen. */
+export function VerificatorSelectionStep({ session, selectedSpace, targets, onSelect }: VerificatorSelectionStepProps) {
+  const user = useQuery(profileQuery(session));
+  const { spaces, isUnavailable } = useSpaces(session, user.data?.id);
+  // Without the profile or the spaces, only "None" is left to choose
+  const isLoading = user.isLoading || (!!user.data && !spaces && !isUnavailable);
+  const list = spaces ?? [];
 
   return (
-    <div className="animate-in fade-in slide-in-from-right-2 duration-300">
-      <div className={`transition-all duration-300 ${!isAuthenticated ? 'pointer-events-none opacity-40 grayscale' : ''}`}>
-        <h2 className="mb-2 text-2xl font-extrabold tracking-tight text-gray-900">
-          {t('setup_verificator_heading')}
-        </h2>
-        <p className="mb-6 text-sm text-gray-500">
-          {t('setup_verificator_subheading')}
-        </p>
+    <SetupStep title={t('setup_space_heading')} description={t('setup_space_subheading')}>
+      {isLoading ? (
+        <Spinner className="size-6 self-center text-muted-foreground" />
+      ) : (
+        <RadioGroup
+          aria-label={t('setup_space_heading')}
+          value={selectedSpace ?? ''}
+          onValueChange={(value) => onSelect(list.find(({ id }) => id === value) ?? null)}
+          className="gap-2.5"
+        >
+          <ChoiceCard
+            title={t('space_none_title')}
+            description={t('space_none_desc')}
+            control={<RadioGroupItem value="" data-testid="radio-no-space" />}
+          />
+          {list.map((space) => {
+            const { eligible, reason } = checkSpaceEligibility(space, targets);
 
-        <div className="flex flex-col gap-3">
-          {isLoading ? (
-            <div className="flex justify-center py-8">
-              <div className="h-6 w-6 animate-spin rounded-full border-2 border-gray-300 border-t-teal-600" />
-            </div>
-          ) : spaces.length > 0 ? (
-            spaces.map((space) => {
-              const { eligible, reason } = checkSpaceEligibility(space, targets);
-
-              return (
-                <RadioCard
-                  key={space.id}
-                  id={space.id}
-                  name="advancedSpace"
-                  title={space.name}
-                  description={formatSpaceDescription(space, descriptionLabels)}
-                  checked={selectedSpace === space.id}
-                  disabled={!eligible}
-                  disabledReason={reason ? t(REASON_KEYS[reason]) : undefined}
-                  onChange={onSelect}
-                />
-              );
-            })
-          ) : isAuthenticated ? (
-            <p className="text-sm text-gray-500">{t('setup_verificator_no_workspaces')}</p>
-          ) : null}
-        </div>
-      </div>
-    </div>
+            return (
+              <ChoiceCard
+                key={space.id}
+                title={space.name}
+                description={describeSpace(space)}
+                reason={reason && describeProblem(reason)}
+                control={<RadioGroupItem value={space.id} disabled={!eligible} data-testid={`radio-${space.id}`} />}
+              />
+            );
+          })}
+        </RadioGroup>
+      )}
+    </SetupStep>
   );
 }

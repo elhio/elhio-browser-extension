@@ -2,7 +2,7 @@ import { browser } from 'wxt/browser';
 import { createElement } from 'react';
 import ReactDOM from 'react-dom/client';
 
-import '@/assets/tailwind.css';
+import '@/assets/menu.css';
 import { BadgeMenu } from '@/components/overlay/BadgeMenu';
 import {
   byHttpSource,
@@ -12,6 +12,7 @@ import {
   watchPageImages
 } from '@/lib/images';
 import type { ImageCandidate } from '@/lib/images';
+import { reportColorScheme } from '@/lib/messaging/colorSchemeMessages';
 import {
   CLASSIFY_IMAGE_MESSAGE,
   isClassifyResultPush,
@@ -23,12 +24,8 @@ import {
   type VerifyImageRequest,
   type VerifyImageResponse
 } from '@/lib/messaging/verifyMessages';
-import {
-  APP_HANDOFF_MESSAGE,
-  APP_HANDOFF_PARAM,
-  type AppHandoffRequest
-} from '@/lib/messaging/appHandoff';
 import { isGetTabStatsRequest } from '@/lib/messaging/tabStatsMessages';
+import { respondAsync } from '@/lib/messaging/respondAsync';
 import { APP_SYNC_MESSAGE, createCheckGate, type AppSyncRequest } from '@/lib/messaging/appSync';
 import type { ContentScriptContext } from 'wxt/utils/content-script-context';
 
@@ -47,14 +44,17 @@ import {
   updateSettings,
   markBadgesProcessing,
   showBadgeError,
+  showCloserResult,
   updateBadges,
   type OverlaySettings,
 } from '@/lib/overlay';
 
 import { settings, type Settings } from '@/lib/settings';
-import { isSessionTokens } from '@/lib/auth/session';
+import { isSkipped } from '@/lib/settings/skippedSites';
+import { isSessionTokens, isSignedIn } from '@/lib/auth/session';
 import { relaySession, requestEndSession } from '@/lib/messaging/sessionMessages';
 import { t } from '@/lib/i18n';
+import { websiteOrigin } from '@/lib/website/urls';
 
 /** Max images classified in parallel (bounds concurrent fetch/metadata/C2PA work). */
 const CLASSIFY_CONCURRENCY = 4;
@@ -71,7 +71,7 @@ const MIN_IMAGE_SIZE_PX = 64;
 const CLASSIFY_TIMEOUT_MS = 40_000;
 
 /**
- * Styles for the `<guard-menu>` shadow host itself.
+ * Styles for the `<elhio-menu>` shadow host itself.
  *
  * WXT mounts the host into `<body>` and, with `position: 'inline'`, applies no styles of its own.
  * Its reset (`:host{all:initial !important}`) computes `display: inline`, which leaves an inline box
@@ -187,7 +187,7 @@ async function classifyCandidate(
     }
 
     // updateBadges handles a per-image error result (gray ring) itself; the menu decides
-    // whether to offer Verify from the settings snapshot pushed to the store.
+    // whether to offer "Look closer" from the settings snapshot pushed to the store.
     updateBadges([result], elementsBySrc);
     applyAction([result], elementsBySrc);
   } catch (error) {
@@ -197,6 +197,8 @@ async function classifyCandidate(
   } finally {
     // Drop the pending entry (no-op on Chrome / already-resolved requests).
     pendingClassifications.delete(request.requestId);
+    // A closer result from before, for another copy of this image, keeps the last word
+    showCloserResult(candidate.src);
     // Reveal the image unless it was flagged (applyAction ran above); no-op for the 'mark' action
     // and for images that were never covered. Runs on success, empty, and error/timeout paths.
     for (const element of elements) revealAfterProcessing(element);
@@ -207,7 +209,7 @@ async function classifyCandidate(
 function toOverlaySettings(state: Settings): OverlaySettings {
   return {
     targets: state.targets,
-    token: state.token,
+    signedIn: isSignedIn(state),
     verificatorSpace: state.verificatorSpace,
     detectionAction: state.detectionAction,
   };
@@ -250,21 +252,11 @@ async function verifyWithExternalApi(src: string): Promise<VerifyImageResponse> 
  * Decides whether a `postMessage` really came from the main website.
  *
  * Validates the message's own origin, not just the page's hostname, so an unrelated same-window
- * context can't pose as the site and hand us a token — or sign the user out. The port has to match
- * too: without it any `http://localhost:<any-port>` dev server would be trusted in development.
+ * context can't pose as the site and hand us a token — or sign the user out. Only the website itself
+ * counts: its subdomains (other environments, hosted third-party pages) and other ports don't.
  */
 function isWebsiteOrigin(origin: string): boolean {
-  try {
-    const allowed = new URL(import.meta.env.VITE_WEBSITE_URL);
-    const actual = new URL(origin);
-    return (
-      actual.protocol === allowed.protocol &&
-      actual.port === allowed.port &&
-      (actual.hostname === allowed.hostname || actual.hostname.endsWith(`.${allowed.hostname}`))
-    );
-  } catch {
-    return false;
-  }
+  return origin === websiteOrigin();
 }
 
 /**
@@ -299,105 +291,24 @@ function watchForAuthHandoff(): void {
  * Answers the popup's request for this page's scan counts.
  *
  * Only the top frame replies, so the numbers reflect the main page and stay deterministic when the
- * popup's `tabs.sendMessage` fans out to every frame. Returns a promise so the response is delivered
- * across all targets (Chrome MV3 and the MV2 browsers).
+ * popup's `tabs.sendMessage` fans out to every frame. Answers through `respondAsync`, because older
+ * Chrome versions ignore a returned promise.
  */
 function watchForTabStats(): void {
   if (window.top !== window) return;
-  browser.runtime.onMessage.addListener((message) => {
+  browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (!isGetTabStatsRequest(message)) return;
-    return Promise.resolve(getPageStats());
+    return respondAsync(Promise.resolve(getPageStats()), sendResponse);
   });
-}
-
-/** How long the handoff page stays hidden before we give up and show it. */
-const HANDOFF_MASK_TIMEOUT_MS = 4_000;
-
-/**
- * Hides the handoff page so it never paints.
- *
- * This page is a throwaway — the user asked for Settings and should see Settings, not the marketing
- * site we only loaded to reach the extension. We run at `document_start`, before the first paint, so
- * hiding here means it never renders at all.
- *
- * Only when we run, though. After Safari has been quit, extensions aren't ready as the first page
- * loads and no content script runs, so the site renders and the background — which does start with
- * Safari — collects the command and opens the page in a tab of its own, leaving this one behind.
- * Both of those are accepted on a cold start; don't add tab-hunting to paper over them.
- *
- * `visibility` on the root element rather than a cover node: `<body>` doesn't exist yet at
- * `document_start` so there's nothing dependable to append to, an SPA that replaces `document.body`
- * would drop an injected node anyway, and this can't lose a z-index fight with the site's own fixed
- * chrome. The background colours match `pages.css` so the blank frame flows into the options page
- * instead of flashing white on the way into a dark UI.
- */
-function maskHandoffPage(): void {
-  const root = document.documentElement;
-  const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  root.style.setProperty('visibility', 'hidden', 'important');
-  root.style.setProperty('background', dark ? '#111111' : '#ffffff', 'important');
-
-  const reveal = (): void => {
-    root.style.removeProperty('visibility');
-    root.style.removeProperty('background');
-  };
-
-  // A ceiling on failure, not a target
-  setTimeout(reveal, HANDOFF_MASK_TIMEOUT_MS);
-
-  // Restored from the back/forward cache the mask would otherwise still be applied, leaving the site
-  // permanently blank.
-  window.addEventListener('pageshow', (event) => {
-    if (event.persisted) reveal();
-  });
-}
-
-/**
- * Wakes the background when the Apple container app hands off to us.
- *
- * The app parks its real instruction in the App Group and opens this page purely to reach the
- * extension. Telling the background right away is the whole point: it reports in, collects the
- * instruction, and navigates this tab to the page the user actually asked for. Left to itself a
- * non-persistent background page might not load again for minutes.
- *
- * Gated to our own site so a random page can't add the marker and get its tab taken over.
- *
- * Returns whether this *is* a handoff page, so the caller can skip the rest of the content script.
- */
-function watchForAppHandoff(): boolean {
-  try {
-    const website = new URL(import.meta.env.VITE_WEBSITE_URL);
-    if (location.hostname !== website.hostname) return false;
-    if (!new URLSearchParams(location.search).has(APP_HANDOFF_PARAM)) return false;
-  } catch {
-    return false;
-  }
-
-  maskHandoffPage();
-
-  void browser.runtime.sendMessage({ type: APP_HANDOFF_MESSAGE } satisfies AppHandoffRequest);
-
-  // Drop the marker from the address bar. Navigating away leaves this URL in history, and coming
-  // back to it would start a second handoff — one with no command waiting for it, which would just
-  // sit behind the mask until it times out.
-  try {
-    const clean = new URL(location.href);
-    clean.searchParams.delete(APP_HANDOFF_PARAM);
-    history.replaceState(null, '', clean.toString());
-  } catch {
-    // Cosmetic only — a failure here doesn't affect the handoff itself.
-  }
-
-  return true;
 }
 
 /**
  * Asks the background to take the container app's changes when they could matter (Safari only).
  *
- * The app can't message Guard on iOS, so Guard asks: when this page opens, when the user comes back to
+ * The app can't message the extension on iOS, so the extension asks: when this page opens, when the user comes back to
  * it (a tab switch or a return to Safari, which also brings the window into focus on the Mac), and
- * when it is restored from the back/forward cache. It asks even while Guard is switched off: that is
- * how switching Guard back on in the app reaches an open page. The background answers most asks with
+ * when it is restored from the back/forward cache. It asks even while the extension is switched off:
+ * that is how switching it back on in the app reaches an open page. The background answers most asks with
  * one small message to the app and merges asks that come together.
  */
 function watchForAppChanges(ctx: ContentScriptContext): void {
@@ -451,14 +362,15 @@ export default defineContentScript({
     // Before any `await` — see the note on the function.
     watchForAuthHandoff();
     watchForTabStats();
+    if (window.top === window) reportColorScheme();
 
-    // Nothing else is worth doing on a page we're about to leave: no shadow-root UI to mount, no
-    // settings to read, no images to scan. Bailing keeps the handoff off the critical path.
-    if (import.meta.env.SAFARI && watchForAppHandoff()) return;
     if (import.meta.env.SAFARI) watchForAppChanges(ctx);
 
     const menuUi = await createShadowRootUi(ctx, {
-      name: 'guard-menu',
+      name: 'elhio-menu',
+      // Closed, so the website can neither read the menu nor press its buttons. The end-to-end tests
+      // need to reach into it, and build with `VITE_OPEN_SHADOW_ROOT`.
+      mode: import.meta.env.VITE_OPEN_SHADOW_ROOT === 'true' ? 'open' : 'closed',
       position: 'inline',
       anchor: 'body',
       css: MENU_HOST_STYLES,
@@ -499,13 +411,11 @@ export default defineContentScript({
       clearOverlayState();
     }
 
-    const isHostWhitelisted = (host: string, whitelist: string[]) => whitelist.includes(host);
-
     const shouldRun = (state: Settings) => {
       return (
         state.hasCompletedSetup &&
         state.isActive !== false &&
-        !isHostWhitelisted(location.hostname, state.exceptionSites)
+        !isSkipped(location.hostname, state.exceptionSites)
       );
     };
 

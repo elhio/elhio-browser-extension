@@ -65,7 +65,7 @@ async function compileWasm(): Promise<WebAssembly.Module> {
     return await WebAssembly.compileStreaming(response);
   } catch (error) {
     console.warn(
-      `[Guard c2pa] streaming wasm compile failed (content-type=${
+      `[Elhio c2pa] streaming wasm compile failed (content-type=${
         response.headers.get('content-type') ?? '(none)'
       }), falling back to buffered compile:`,
       error
@@ -77,7 +77,7 @@ async function compileWasm(): Promise<WebAssembly.Module> {
 async function initC2pa(): Promise<C2pa> {
   const startedAt = Date.now();
   const sdk = await createC2pa({ wasmSrc: await compileWasm(), workerSrc: getWorkerSrc() });
-  console.debug(`[Guard c2pa] SDK ready in ${Date.now() - startedAt}ms`);
+  console.debug(`[Elhio c2pa] SDK ready in ${Date.now() - startedAt}ms`);
   return sdk;
 }
 

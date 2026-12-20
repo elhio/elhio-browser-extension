@@ -1,13 +1,13 @@
 <div align="center">
   <h1>
-    <img src="./src/assets/guard-lineart.svg" width="100" alt="Guard Logo"><br>
-    Guard
+    <img src="./src/assets/sticker.svg" width="100" alt="Elhio logo"><br>
+    Elhio Browser Extension
   </h1>
-  <p><em>A browser extension to detect deepfakes and any other visual content you choose to filter out, right on the webpage</em></p>
+  <p><em>A browser extension that lets you detect deepfakes and filter unwanted media content right on the webpage with Elhio</em></p>
   <p>
-    <a href="https://www.gnu.org/licenses/agpl-3.0"><img src="https://img.shields.io/badge/License-AGPL%20v3-blue.svg" alt="License: AGPL v3"></a>
+    <a href="https://opensource.org/licenses/Apache-2.0"><img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg" alt="License: Apache 2.0"></a>
     <a href="https://wxt.dev/"><img src="https://img.shields.io/badge/Built%20with-WXT-2b6cb0.svg" alt="Built with WXT"></a>
-    <a href="https://github.com/elhio/guard-browser-extension/fork"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg" alt="PRs Welcome"></a>
+    <a href="https://github.com/elhio/elhio-browser-extension/fork"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg" alt="PRs Welcome"></a>
   </p>
 </div>
 
@@ -17,13 +17,13 @@
 sexual content before you see them.
 
 **⚡ Fast Local Inference:** Runs a lightweight AI classification model entirely on-device using ONNX Runtime 
-and WebAssembly. To save system resources, you can disable the AI model and rely on instant C2PA metadata checks.
+and WebAssembly. To save system resources, choose the Quick check, which reads only the image's C2PA metadata.
 
-**🌐 Deep Scan Verification:** Not sure about a local result? Click the “Verify” button on the badge to send the image 
-to our advanced API models for a highly accurate secondary verification.
+**🌐 Closer Check:** Not sure about a local result? Click “Look closer” in the menu on the image, and Elhio 
+checks that one image more thoroughly on our servers.
 
 **⚙️ Granular Control:** Toggle specific detection targets (e.g., turn off violence detection but keep AI detection), 
-choose how the extension reacts to flagged content (mark, blur, or hide), or whitelist specific websites.
+choose how the extension reacts to flagged content (mark, blur, or hide), or skip specific websites.
 
 ## Installation
 
@@ -37,7 +37,7 @@ choose how the extension reacts to flagged content (mark, blur, or hide), or whi
 
 If you want to install the latest version manually or test it locally:
 
-1. Download the latest release from the [Releases page](https://github.com/elhio/guard-browser-extension/releases) or build it from source (see below).
+1. Download the latest release from the [Releases page](https://github.com/elhio/elhio-browser-extension/releases) or build it from source (see below).
 2. **Chrome/Edge/Brave:**
    * Go to `chrome://extensions/`
    * Enable **Developer mode** in the top right corner.
@@ -60,8 +60,8 @@ This project is built using [WXT](https://wxt.dev/), the Next-gen Web Extension 
 
 1. Clone the repository:
     ```bash
-    git clone https://github.com/elhio/guard-browser-extension.git
-    cd guard-browser-extension
+    git clone https://github.com/elhio/elhio-browser-extension.git
+    cd elhio-browser-extension
     ```
    
 2. Copy the example environment file:
@@ -86,17 +86,17 @@ This project is built using [WXT](https://wxt.dev/), the Next-gen Web Extension 
 
 ### Setup: iOS & macOS (Safari)
 
-Guard for Safari ships inside the Elhio app for iOS and macOS, which is developed in a separate repository and
+The extension for Safari ships inside the Elhio app for iOS and macOS, which is developed in a separate repository and
 pulls this one in as a submodule. On this side there is only the extension build:
 
 ```bash
 npm run build:safari   # -> .output/safari-mv2, which the app's Xcode project embeds
 ```
 
-In Safari the background talks to the app through native messaging (`src/lib/native/`). Guard's settings, setup
-and sign-in are shared with the app, so the settings and setup pages open the app instead. The app depends on the
-message payloads, the `elhio://` and `elhio-guard://` URLs and the `?guard-handoff=1` marker, so treat changes to
-those as breaking changes for the app.
+In Safari the background talks to the app through native messaging (`src/lib/native/`). The settings,
+the setup and the session are shared with the app, so the settings and setup pages open the app instead. The app
+depends on the message payloads and on the links `elhio://store`, `elhio://extension/settings` and
+`elhio://extension/setup`, so treat changes to those as breaking changes for the app.
 
 
 ## Contributing
@@ -106,5 +106,5 @@ We welcome contributions! Please note that all contributors must sign our automa
 
 ## License
 
-This project is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0) - see the [LICENSE](LICENSE) file 
-for details.
+This repository and its corresponding browser extension are licensed under the Apache v2.0 (Apache-2.0) - see the 
+[LICENSE](https://github.com/elhio/elhio-browser-extension/blob/main/LICENSE) file for details.

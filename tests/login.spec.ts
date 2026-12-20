@@ -29,21 +29,34 @@ test("logging in via the website handoff stores the token and advances the wizar
   await context.route("http://localhost:5173/**", (route) =>
     route.fulfill({ contentType: "text/html", body: LOGIN_STUB_HTML })
   );
-  await context.route("http://localhost:8000/**", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: '{"data":[]}' })
-  );
+  await context.route("http://localhost:8000/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const body = path.endsWith("/users/me")
+      ? { id: "u1", name: "ada" }
+      : {
+          data: [
+            {
+              id: "s1",
+              name: "Default",
+              enabled_media: ["image"],
+              enabled_target_names: ["AI-Generated", "Violent", "Explicit"],
+            },
+          ],
+        };
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
+  });
 
   const wizard = setupWizard(page, extensionId);
   await wizard.goto();
 
-  // Click "Log in on the website" and capture the tab it opens.
+  // Click "Log in" and capture the tab it opens.
   const [loginTab] = await Promise.all([
     context.waitForEvent("page"),
     wizard.loginWebsiteButton().click(),
   ]);
 
   // Stand in for the user finishing the login form: the site posts the token well after load.
-  await loginTab.waitForSelector("guard-menu", { state: "attached", timeout: 15_000 });
+  await loginTab.waitForSelector("elhio-menu", { state: "attached", timeout: 15_000 });
   await loginTab.evaluate((token) => {
     window.postMessage(
       { type: "EXT_AUTH_SUCCESS", token, expiresIn: 600, refreshToken: "rt_e2e" },
@@ -51,15 +64,15 @@ test("logging in via the website handoff stores the token and advances the wizar
     );
   }, TEST_TOKEN);
 
-  // On success the extension closes the login tab and the wizard advances to step 2 (targets).
+  // On success the extension closes the login tab and the wizard advances to the targets.
   await loginTab.waitForEvent("close");
   await expect(wizard.targetCheckbox("aiGenerated")).toBeVisible();
 
-  // Advance to the summary step, then finish; the token is persisted on completion.
-  const finishButton = page.getByTestId("wizard-finish");
-  for (let i = 0; i < 6 && (await finishButton.count()) === 0; i++) {
-    await wizard.next();
-  }
+  // With an account there is a fourth step: no space is chosen until the user does.
+  for (let i = 0; i < 3; i++) await wizard.next();
+  await expect(wizard.progress()).toContainText("4");
+  await expect(wizard.noSpaceRadio()).toBeChecked();
+  await wizard.spaceRadio("s1").check();
   await wizard.finish();
 
   await expect
@@ -68,15 +81,14 @@ test("logging in via the website handoff stores the token and advances the wizar
   const stored = await readSettings(serviceWorker);
   expect(stored.refreshToken).toBe("rt_e2e");
   expect(stored.isLoggedIn).toBe(true);
+  expect(stored.verificatorSpace).toBe("s1");
 });
 
 /**
  * The badge-menu path: signed out, onboarding already finished, and no extension page open anywhere.
  *
- * This used to lose the login entirely. `TOKEN_RECEIVED` was only listened for by the options page
- * and the setup wizard, so a sign-in started from the in-page menu — which opens the login tab via
- * the background and leaves no extension page around — was dropped, and the tab stayed open on the
- * dashboard. The background now stores the session and closes the tab.
+ * A sign-in started from the in-page menu leaves no extension page open, so the background has to
+ * store the session and close the tab.
  *
  * Opening the page here rather than letting the extension open it is also what makes the
  * already-authenticated timing case testable at all: the site posts during page load, and a tab
@@ -90,7 +102,7 @@ test("stores the session and closes the tab with no extension page open", async 
     route.fulfill({ contentType: "text/html", body: WEBSITE_STUB_HTML })
   );
 
-  // Past onboarding but signed out — the state the badge menu's "Sign in to verify" is used in.
+  // Past onboarding but signed out — the state the menu's "Log in" is used in.
   await seedSettings(serviceWorker, {
     hasCompletedSetup: true,
     hasPromptedSetup: true,
@@ -100,7 +112,7 @@ test("stores the session and closes the tab with no extension page open", async 
   // break teardown.
   const loginTab = await context.newPage();
   await loginTab.goto(`${WEBSITE_ORIGIN}/en/login?source=extension`);
-  await loginTab.waitForSelector("guard-menu", { state: "attached", timeout: 15_000 });
+  await loginTab.waitForSelector("elhio-menu", { state: "attached", timeout: 15_000 });
 
   // Armed before posting: the background closes this tab almost immediately, and a listener
   // attached afterwards would be waiting for an event that has already fired.
@@ -136,7 +148,7 @@ test("ignores a handover without a refresh token", async ({ context, serviceWork
 
   const loginTab = await context.newPage();
   await loginTab.goto(`${WEBSITE_ORIGIN}/en/login?source=extension`);
-  await loginTab.waitForSelector("guard-menu", { state: "attached", timeout: 15_000 });
+  await loginTab.waitForSelector("elhio-menu", { state: "attached", timeout: 15_000 });
 
   await loginTab.evaluate(() => {
     window.postMessage({ type: "EXT_AUTH_SUCCESS", token: "access-only" }, "*");

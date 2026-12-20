@@ -11,12 +11,18 @@ export interface CreateReactionInput {
   description?: string | null;
 }
 
+/** Response of `POST /reactions` (only the field the extension uses). */
+export interface ReactionPublic {
+  /** Whether the result's files are kept for the feedback: false when they were gone already. */
+  media_kept: boolean;
+}
+
 /**
  * Submits a feedback reaction for one target's verification result.
- * Note: the backend allows only one reaction per prediction+target.
+ * The backend allows only one reaction per prediction and target, and answers 409 to a second.
  */
-export function createReaction(input: CreateReactionInput): Promise<unknown> {
-  return postWithAuth('/api/v1/reactions', {
+export function createReaction(input: CreateReactionInput): Promise<ReactionPublic> {
+  return postWithAuth<ReactionPublic>('/api/v1/reactions', {
     prediction_id: input.predictionId,
     target_id: input.targetId,
     is_positive: input.isPositive,

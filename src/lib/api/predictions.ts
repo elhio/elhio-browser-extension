@@ -1,4 +1,6 @@
+import { VerificationError, type VerifyFailure } from '@/lib/verification/errors';
 import { fetchWithAuth, postWithAuth } from './client';
+import { ApiError } from './errors';
 
 /** Media MIME types the backend accepts */
 export type MediaType =
@@ -38,25 +40,27 @@ export interface PredictionStatusResponse {
   status: PredictionStatus;
 }
 
-/** A single scored result item (label/description already resolved to the request locale). */
-export interface PredictionResultItemPublic {
-  target_id: string;
+/**
+ * One target's score, its texts in the request's language.
+ *
+ * @property target - The target the score is for
+ * @property score - Between 0 and 100
+ * @property label - The predictor's verdict on the target
+ * @property description - The predictor's explanation of the verdict, if it gives one
+ */
+export interface PredictionScorePublic {
+  target: { id: string; name: string; description: string };
   score: number;
   label: string;
-  description?: string | null;
-  media_url?: string | null;
+  description: string | null;
 }
 
-/** The result payload of a completed prediction. */
-export interface PredictionResultPublic {
-  results: PredictionResultItemPublic[];
-}
-
-/** Response of `GET /predictions/{id}` — includes the result once completed. */
+/** Response of `GET /predictions/{id}` (only the fields the extension uses). */
 export interface PredictionDetailPublic {
   id: string;
   status: PredictionStatus;
-  result_payload?: PredictionResultPublic | null;
+  /** One score per target; none until the prediction is completed. */
+  scores: PredictionScorePublic[];
 }
 
 export interface CreatePredictionInput {
@@ -101,7 +105,11 @@ export async function readImageDimensions(
   }
 }
 
-/** Uploads the media bytes to the S3 presigned POST target. */
+/**
+ * Uploads the media bytes to the S3 presigned POST target.
+ *
+ * @throws {VerificationError} `upload` when the storage refuses them or can't be reached
+ */
 export async function uploadMedia(presigned: PresignedUploadData, blob: Blob): Promise<void> {
   const form = new FormData();
   // The presigned policy fields (including Content-Type) must come first; the file last.
@@ -110,9 +118,14 @@ export async function uploadMedia(presigned: PresignedUploadData, blob: Blob): P
   }
   form.append('file', blob);
 
-  const response = await fetch(presigned.url, { method: 'POST', body: form });
+  let response: Response;
+  try {
+    response = await fetch(presigned.url, { method: 'POST', body: form });
+  } catch (error) {
+    throw new VerificationError('upload', { cause: error });
+  }
   if (!response.ok) {
-    throw new Error(`Media upload failed: ${response.status} ${response.statusText}`);
+    throw new VerificationError('upload', { cause: `${response.status} ${response.statusText}` });
   }
 }
 
@@ -126,30 +139,50 @@ export function getPredictionStatus(predictionId: string): Promise<PredictionSta
   return fetchWithAuth<PredictionStatusResponse>(`/api/v1/predictions/${predictionId}/status`);
 }
 
-/** Reads the full prediction, including its `result_payload` once completed. */
+/** Reads the full prediction, including its `scores` once completed. */
 export function getPrediction(predictionId: string): Promise<PredictionDetailPublic> {
   return fetchWithAuth<PredictionDetailPublic>(`/api/v1/predictions/${predictionId}`);
 }
 
-const POLL_INTERVAL_MS = 1500;
-const POLL_TIMEOUT_MS = 90_000;
+/** How long the status is polled at most. */
+const POLL_LIMIT_MS = 120_000;
+
+/**
+ * How long after the `polls`th read of the status the next one comes, as on the website: 300 ms after
+ * the first, since most results are ready within a second, then backing off to every 5 s.
+ */
+export const pollDelay = (polls: number): number =>
+  Math.min(300 * 1.5 ** Math.max(polls - 1, 0), 5000);
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** Names the reason of an API error whose status would be read wrongly at this step of a check. */
+async function namingErrors<T>(
+  step: Promise<T>,
+  reasons: Partial<Record<number, VerifyFailure>>
+): Promise<T> {
+  try {
+    return await step;
+  } catch (error) {
+    const reason = error instanceof ApiError ? reasons[error.status] : undefined;
+    throw reason ? new VerificationError(reason, { cause: error }) : error;
+  }
+}
+
 /** Polls a prediction's status until it completes, or throws on failure/timeout. */
 async function pollPredictionUntilDone(predictionId: string): Promise<void> {
-  const deadline = Date.now() + POLL_TIMEOUT_MS;
+  const deadline = Date.now() + POLL_LIMIT_MS;
 
-  while (Date.now() < deadline) {
+  for (let polls = 1; Date.now() < deadline; polls++) {
     const { status } = await getPredictionStatus(predictionId);
     if (status === 'completed') return;
     if (status === 'failed' || status === 'canceled') {
-      throw new Error(`Verification ${status}`);
+      throw new VerificationError('failed', { cause: status });
     }
-    await delay(POLL_INTERVAL_MS);
+    await delay(pollDelay(polls));
   }
 
-  throw new Error('timeout');
+  throw new VerificationError('timeout');
 }
 
 export interface RunImageVerificationInput {
@@ -160,22 +193,22 @@ export interface RunImageVerificationInput {
 
 export interface ImageVerificationResult {
   predictionId: string;
-  results: PredictionResultItemPublic[];
+  scores: PredictionScorePublic[];
 }
 
 /**
  * Runs the full external verification lifecycle for one image:
  * create prediction → upload media → confirm → poll until done → fetch the result.
  *
- * @throws {Error} on an unsupported media type, any API error (an {@link ApiError} 413 for an image
- *   too large to verify), or a failed/timed-out prediction
+ * @throws {VerificationError} with the reason, where a step knows it better than the status tells, or
+ *   the {@link ApiError} of a refusal. `describeVerifyError` words both
  */
 export async function runImageVerification(
   { spaceId, userId, blob }: RunImageVerificationInput
 ): Promise<ImageVerificationResult> {
   const mediaType = blob.type as MediaType;
   if (!SUPPORTED_MEDIA_TYPES.includes(mediaType)) {
-    throw new Error('unsupported-media');
+    throw new VerificationError('unsupportedMedia');
   }
 
   const prediction = await createPrediction({
@@ -187,14 +220,13 @@ export async function runImageVerification(
   });
 
   await uploadMedia(prediction.upload_data, blob);
-  await confirmUpload(prediction.id);
-  await pollPredictionUntilDone(prediction.id);
+  // Refused here, the upload never arrived whole or has expired
+  await namingErrors(confirmUpload(prediction.id), { 400: 'upload', 404: 'upload', 410: 'upload' });
+  await namingErrors(pollPredictionUntilDone(prediction.id), { 404: 'failed' });
 
-  const detail = await getPrediction(prediction.id);
-  if (!detail.result_payload) {
-    throw new Error('No verification result available');
-  }
-  return { predictionId: prediction.id, results: detail.result_payload.results };
+  const { scores } = await namingErrors(getPrediction(prediction.id), { 404: 'failed' });
+  if (!scores?.length) throw new VerificationError('failed');
+  return { predictionId: prediction.id, scores };
 }
 
 /** Descriptor of a created share link (only the fields the extension uses). */
@@ -202,7 +234,6 @@ export interface PredictionSharePublic {
   id: string;
   share_url: string;
   expired_at: string;
-  target_name: string;
 }
 
 export interface CreatePredictionShareInput {

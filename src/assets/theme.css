@@ -1,0 +1,157 @@
+/*
+ * The website's design tokens: stone carries the interface, peach marks what needs a look, red what was flagged or went wrong. Keep the values in step with it.
+ *
+ * Shared by the extension's own pages (`pages.css`) and the menu inside websites (`menu.css`). Dark mode
+ * follows the system, also there: a website's own theme says nothing about the menu's. In the menu's
+ * shadow root, WXT turns `:root` into `:host`, and the values reach the rings' closed roots by inheritance.
+ */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-attention: var(--attention);
+  --color-attention-muted: var(--attention-muted);
+  --color-attention-signal: var(--attention-signal);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-3: var(--chart-3);
+
+  --radius-sm: 4px;
+  --radius-md: 6px; /* menu and select items */
+  --radius-lg: 8px; /* buttons, inputs, selects, popovers */
+  --radius-xl: 12px; /* cards, the menu on an image */
+  --radius-2xl: 16px;
+}
+
+/* Flat surfaces; one soft shadow for everything that floats. */
+@theme {
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+  --shadow-md: 0 8px 24px -8px rgb(12 10 9 / 0.16);
+  --shadow-lg: 0 8px 24px -8px rgb(12 10 9 / 0.16);
+}
+
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.147 0.004 49.25);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.147 0.004 49.25);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.147 0.004 49.25);
+  --primary: oklch(0.216 0.006 56.043);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.97 0.001 106.424);
+  --secondary-foreground: oklch(0.216 0.006 56.043);
+  --muted: oklch(0.97 0.001 106.424);
+  --muted-foreground: oklch(0.444 0.011 73.639);
+  --accent: oklch(0.97 0.001 106.424);
+  --accent-foreground: oklch(0.216 0.006 56.043);
+  --destructive: oklch(0.505 0.213 27.518);
+  --attention: #5d391d;
+  --attention-muted: #f9e6d8;
+  --attention-signal: #bf7033;
+  --border: oklch(0.923 0.003 48.717);
+  --input: oklch(0.923 0.003 48.717);
+  --ring: oklch(0.553 0.013 58.071);
+  --chart-3: oklch(0.553 0.013 58.071);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: oklch(0.147 0.004 49.25);
+    --foreground: oklch(0.985 0.001 106.423);
+    --card: oklch( 0.147 0.004 49.25 );
+    --card-foreground: oklch(0.985 0.001 106.423);
+    --popover: oklch( 0.216 0.006 56.043 );
+    --popover-foreground: oklch(0.985 0.001 106.423);
+    --primary: oklch(0.985 0.001 106.423);
+    --primary-foreground: oklch(0.147 0.004 49.25);
+    --secondary: oklch(0.268 0.007 34.298);
+    --secondary-foreground: oklch(0.985 0.001 106.423);
+    --muted: oklch(0.268 0.007 34.298);
+    --muted-foreground: oklch(0.709 0.01 56.259);
+    --accent: oklch(0.268 0.007 34.298);
+    --accent-foreground: oklch(0.985 0.001 106.423);
+    --destructive: oklch(0.704 0.191 22.216);
+    --attention: #f0c7a8;
+    --attention-muted: #392718;
+    --attention-signal: #bf7033;
+    --border: oklch(0.268 0.007 34.298);
+    --input: oklch(0.268 0.007 34.298);
+    --ring: oklch(0.709 0.01 56.259);
+    --chart-3: oklch(0.709 0.01 56.259);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+}
+
+@utility type-display {
+  font-family: inherit;
+  font-size: clamp(28px, 2vw + 20px, 36px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+@utility type-wordmark {
+  font-family: inherit;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+@utility type-title {
+  font-family: inherit;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+@utility type-subheading {
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+@utility type-lead {
+  font-size: 14px;
+  line-height: 1.55;
+  font-weight: 400;
+}
+@utility type-body {
+  font-size: 14px;
+  line-height: 1.6;
+}
+@utility type-caption {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/*
+ * Focus: actions get a solid outline, fields keep the ring on their border. Unlayered, so it beats the
+ * components' `outline-none`.
+ */
+:is(button, a[href], [role='button'], [role='tab'], [role='checkbox'], [role='radio'], [role='switch']):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  --tw-ring-shadow: 0 0 #0000;
+}

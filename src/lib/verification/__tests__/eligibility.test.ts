@@ -38,6 +38,8 @@ describe('categoryForTargetName', () => {
   });
 
   it('maps German target labels to categories', () => {
+    expect(categoryForTargetName('AI-Generiert')).toBe('aiGenerated');
+    expect(categoryForTargetName('KI-generiert')).toBe('aiGenerated');
     expect(categoryForTargetName('Gewalttätig')).toBe('violent');
     expect(categoryForTargetName('Explizit')).toBe('explicit');
   });
@@ -64,6 +66,11 @@ describe('checkSpaceEligibility', () => {
   it('is ineligible with the category as the reason when an enabled target is not covered', () => {
     const space = makeSpace({ enabled_target_names: ['AI-Generated', 'Explicit'] });
     expect(checkSpaceEligibility(space, allTargets)).toEqual({ eligible: false, reason: 'violent' });
+  });
+
+  it('recognises the names in German, however they are written', () => {
+    const space = makeSpace({ enabled_target_names: ['KI-Generiert', 'gewalttätig', 'Explizit'] });
+    expect(checkSpaceEligibility(space, allTargets)).toEqual({ eligible: true });
   });
 
   it('ignores targets the user has disabled', () => {

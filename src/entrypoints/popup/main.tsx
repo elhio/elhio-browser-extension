@@ -1,6 +1,10 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import { QueryClientProvider } from '@tanstack/react-query';
 
+import { getAppLocale } from '@/lib/i18n';
+import { reportColorScheme } from '@/lib/messaging/colorSchemeMessages';
+import { createQueryClient } from '@/lib/queryClient';
 import App from './App.tsx';
 import './style.css';
 
@@ -18,8 +22,15 @@ if (import.meta.env.SAFARI && isIPhone()) {
   document.documentElement.classList.add('ios-popup');
 }
 
+document.documentElement.lang = getAppLocale();
+reportColorScheme();
+
+const queryClient = createQueryClient();
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    <QueryClientProvider client={queryClient}>
+      <App />
+    </QueryClientProvider>
   </React.StrictMode>
 );

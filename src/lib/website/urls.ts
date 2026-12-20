@@ -6,6 +6,17 @@ function websiteBase(): string {
 }
 
 /**
+ * The website's origin, as `postMessage` and `sender.origin` name it; empty when none is configured.
+ */
+export function websiteOrigin(): string {
+  try {
+    return new URL(import.meta.env.VITE_WEBSITE_URL).origin;
+  } catch {
+    return '';
+  }
+}
+
+/**
  * The query every website link from the extension carries.
  *
  * `source` marks the visit as coming from an extension; `browser` says which build. The website uses
@@ -26,9 +37,8 @@ export type AuthPage = 'login' | 'signup';
 /**
  * Builds a locale-aware auth URL on the Elhio website.
  *
- * Every caller must go through here. The URL used to be assembled by hand at four call sites, and
- * one of them (the in-page overlay's "Sign in to verify") drifted to the marketing site root
- * instead — which reads as a purchase call-to-action, because that page carries the pricing table.
+ * Every caller must go through here: the site root is the marketing page with the pricing table, so a
+ * log-in link landing there reads as a purchase call-to-action.
  */
 export function websiteAuthUrl(page: AuthPage): string {
   return `${websiteBase()}/${getAppLocale()}/${page}?${extensionQuery()}`;
@@ -73,8 +83,8 @@ export function websiteDashboardUrl(): string {
  * Builds a URL into the website's billing settings.
  *
  * `bundle` opens the page with its token bundle card selected, matching the `card` search parameter
- * the billing route validates. It is what the account card's "Buy tokens" action points at; the
- * "Upgrade your plan" variant links to the same page without it.
+ * the billing route validates. It is what "Buy tokens" points at; "Upgrade your plan" links to the
+ * same page without it.
  */
 export function websiteBillingUrl({ bundle = false } = {}): string {
   const query = extensionQuery();

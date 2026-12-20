@@ -6,6 +6,7 @@ import {
   markProcessing,
   setErrorState,
   setResult,
+  setVerdict,
 } from '../store';
 import type { ClassifyImageResult } from '@/lib/messaging/classifyMessages';
 
@@ -36,9 +37,12 @@ describe('getPageStats', () => {
 
   it('counts idle as checked and alert as checked + flagged, and ignores errors', () => {
     markProcessing('a', el);
-    setResult('a', el, successResult('a'), false); // idle → checked
-    setResult('b', el, successResult('b'), true); // alert → checked + flagged
-    setResult('c', el, successResult('c'), true); // alert → checked + flagged
+    setResult('a', el, successResult('a'));
+    setVerdict('a', 'none'); // idle → checked
+    setResult('b', el, successResult('b'));
+    setVerdict('b', 'strong'); // alert → checked + flagged
+    setResult('c', el, successResult('c'));
+    setVerdict('c', 'strong'); // alert → checked + flagged
     setErrorState('d', el, 'boom'); // error → excluded
     markProcessing('e', el); // still processing → excluded
 
@@ -48,7 +52,8 @@ describe('getPageStats', () => {
   it('reflects an image transitioning from processing to flagged', () => {
     markProcessing('a', el);
     expect(getPageStats()).toEqual({ checked: 0, flagged: 0 });
-    setResult('a', el, successResult('a'), true);
+    setResult('a', el, successResult('a'));
+    setVerdict('a', 'strong');
     expect(getPageStats()).toEqual({ checked: 1, flagged: 1 });
   });
 });

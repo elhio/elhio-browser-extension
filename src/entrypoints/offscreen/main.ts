@@ -38,7 +38,7 @@ if (import.meta.env.MANIFEST_VERSION === 2) {
       }
 
       const reply: OffscreenIframeReply = {
-        __guardOffscreenReply: true,
+        __elhioOffscreenReply: true,
         id: request.id,
         results
       };

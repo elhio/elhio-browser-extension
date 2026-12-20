@@ -2,9 +2,9 @@ import type { ClassifyImageResult } from '@/lib/messaging/classifyMessages';
 import { isImageFlagged } from '@/lib/detection';
 import type { DetectionAction } from '@/lib/settings';
 
-const BLUR_CLASS = 'guard-action-blur';
-const HIDE_CLASS = 'guard-action-hide';
-const STYLE_ELEMENT_ID = 'guard-action-style';
+const BLUR_CLASS = 'elhio-action-blur';
+const HIDE_CLASS = 'elhio-action-hide';
+const STYLE_ELEMENT_ID = 'elhio-action-style';
 
 /**
  * A registry of all DOM elements that have been flagged for blurring
@@ -64,7 +64,7 @@ export function setAction(action: DetectionAction): void {
  * Applies the currently selected CSS classes to a specific DOM element based on global state
  */
 function applyCurrentActionToElement(element: HTMLElement): void {
-  // If the user clicked "Reveal" on this specific image, do not re-apply the action
+  // If the user clicked "Show image" on this specific image, do not re-apply the action
   if (explicitlyRevealed.has(element)) return;
 
   if (currentAction === 'blur') {
@@ -78,6 +78,12 @@ export function markImageForAction(element: HTMLElement): void {
   flaggedImages.add(element);
   ensureStyleInjected();
   applyCurrentActionToElement(element);
+}
+
+/** Takes an image out of the action again, after a closer check found nothing to flag. */
+export function unmarkImageForAction(element: HTMLElement): void {
+  flaggedImages.delete(element);
+  stripActionClasses(element);
 }
 
 /**
@@ -107,7 +113,7 @@ export function revealAfterProcessing(element: HTMLElement): void {
 
 /**
  * Permanently removes the blur or hide effect from a specific flagged image
- * (Intended to be called from the badge menu's "Reveal" button)
+ * (Intended to be called from the menu's "Show image" button)
  */
 export function revealImage(element: HTMLElement): void {
   explicitlyRevealed.add(element);

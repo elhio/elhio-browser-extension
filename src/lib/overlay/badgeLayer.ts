@@ -56,7 +56,7 @@ let clipsDirty = false;
 // ---- Layer lifecycle ----
 
 /**
- * Creates the overlay layer inside the guard shadow root. Idempotent; call once after the shadow
+ * Creates the overlay layer inside the menu's shadow root. Idempotent; call once after the shadow
  * UI mounts.
  *
  * `contain: layout paint` is the guarantee that matters: whatever this layer does to its own
@@ -67,7 +67,7 @@ export function ensureBadgeLayer(shadow: ShadowRoot): void {
   if (layer?.isConnected) return;
 
   layer = document.createElement('div');
-  layer.setAttribute('data-guard-badge-layer', '');
+  layer.setAttribute('data-elhio-badge-layer', '');
   layer.style.cssText =
     'position:fixed;inset:0;pointer-events:none;contain:layout paint;z-index:1;';
   shadow.append(layer);
@@ -119,6 +119,11 @@ export function trackImage(target: HTMLImageElement, src: string): TrackedRing {
       tracked.ring?.setStatus(status);
     },
   };
+}
+
+/** Every tracked image that shows `src` right now. */
+export function trackedImages(src: string): HTMLImageElement[] {
+  return [...entries.values()].filter((entry) => entry.src === src).map((entry) => entry.target);
 }
 
 /** Stops tracking one image and removes its ring. */
@@ -179,10 +184,20 @@ function removeRing(entry: Entry): void {
   entry.placement = undefined;
 }
 
+/** The image whose ring opened the menu last. */
+let activated: Entry | undefined;
+
 /** Opens the menu for a clicked ring, anchored to the image's currently visible box. */
 function activateMenu(entry: Entry): void {
   const anchor = currentAnchor(entry);
-  if (anchor) openMenu(entry.src, anchor);
+  if (!anchor) return;
+  activated = entry;
+  openMenu(entry.src, entry.target, anchor);
+}
+
+/** Puts the keyboard back on the ring that opened the menu, once the menu has closed. */
+export function focusActivatedRing(): void {
+  activated?.ring?.focus();
 }
 
 function currentAnchor(entry: Entry): Rect | null {
@@ -256,7 +271,7 @@ export function scheduleReposition(): void {
 function runPass(): boolean {
   if (!layer || entries.size === 0) return false;
 
-  const openSrc = getSnapshot().openTarget?.src ?? null;
+  const openElement = getSnapshot().openTarget?.element ?? null;
   const viewport = viewportRect();
   const memo = new Map<Element, Rect>();
 
@@ -278,7 +293,7 @@ function runPass(): boolean {
     pending.push({
       entry,
       placement: placeRing(imageRect, clipRects),
-      anchor: entry.src === openSrc ? anchorRectFor(imageRect, clipRects) : undefined,
+      anchor: entry.target === openElement ? anchorRectFor(imageRect, clipRects) : undefined,
     });
   }
 
@@ -308,10 +323,10 @@ function runPass(): boolean {
 
   // Keep the open menu on the same visible box the ring uses, so the two can never disagree. An
   // absent anchor means the image scrolled out of view or left the page, which closes the menu.
-  if (openSrc !== null) {
-    const anchor = pending.find((item) => item.entry.src === openSrc)?.anchor ?? null;
+  if (openElement !== null) {
+    const anchor = pending.find((item) => item.entry.target === openElement)?.anchor ?? null;
     if (anchor === null) closeMenu();
-    else updateAnchor(openSrc, anchor);
+    else updateAnchor(openElement, anchor);
   }
 
   return changed;

@@ -1,18 +1,17 @@
-import { passesThreshold } from '@/lib/detection';
-import type { DetectionCategory } from '@/lib/detection';
+import { verdictOf, type DetectionCategory, type TargetsState, type Verdict } from '@/lib/detection';
 import { t, type MessageKey } from '@/lib/i18n';
 import type { OverlayEntry } from './store';
 
 /** The resolved view of one target tab (score/label/description), for the menu to render. */
 export interface TargetView {
   score: number;
-  isAlert: boolean;
+  verdict: Verdict;
   label: string;
   description: string;
   pending: boolean;
 }
 
-const TIER_KEYS: Record<DetectionCategory, { none: MessageKey; possible: MessageKey; strong: MessageKey }> = {
+const LABEL_KEYS: Record<DetectionCategory, Record<Verdict, MessageKey>> = {
   aiGenerated: {
     none: 'menu_signal_none_ai',
     possible: 'menu_signal_possible_ai',
@@ -30,17 +29,12 @@ const TIER_KEYS: Record<DetectionCategory, { none: MessageKey; possible: Message
   },
 };
 
-/** Qualitative 3-tier label for a local/metadata score (none / possible / strong, split at the threshold). */
-function tierLabel(category: DetectionCategory, score: number): string {
-  const keys = TIER_KEYS[category];
-  if (score <= 0) return t(keys.none);
-  if (!passesThreshold(category, score)) return t(keys.possible);
-  return t(keys.strong);
-}
+/** From the least to the most serious. */
+const VERDICTS: readonly Verdict[] = ['none', 'possible', 'strong'];
 
 /**
- * Resolves what a target tab should show. A completed external verification replaces the
- * local/metadata result for any category its returned items map to.
+ * Resolves what a target tab should show. A completed closer check replaces the first one's result for
+ * any category its returned items map to.
  */
 export function resolveTargetView(category: DetectionCategory, entry: OverlayEntry | null): TargetView {
   const verify = entry?.verify;
@@ -50,7 +44,7 @@ export function resolveTargetView(category: DetectionCategory, entry: OverlayEnt
     if (item) {
       return {
         score: item.score,
-        isAlert: passesThreshold(category, item.score),
+        verdict: verdictOf(category, item.score, true),
         label: item.label,
         description: item.description ?? '',
         pending: false,
@@ -59,11 +53,23 @@ export function resolveTargetView(category: DetectionCategory, entry: OverlayEnt
   }
 
   const score = entry?.result?.categories?.[category]?.confidence ?? 0;
+  const verdict = verdictOf(category, score, false);
   return {
     score,
-    isAlert: passesThreshold(category, score),
-    label: tierLabel(category, score),
+    verdict,
+    label: t(LABEL_KEYS[category][verdict]),
     description: '',
     pending: verify?.state === 'pending',
   };
+}
+
+/**
+ * The verdict on an image as a whole: the most serious one over the targets the user has switched on.
+ * A closer result decides for the targets it covers, the first check for the others.
+ */
+export function entryVerdict(entry: OverlayEntry, targets: TargetsState): Verdict {
+  const found = (Object.keys(targets) as DetectionCategory[])
+    .filter((category) => targets[category])
+    .map((category) => VERDICTS.indexOf(resolveTargetView(category, entry).verdict));
+  return VERDICTS[Math.max(0, ...found)]!;
 }

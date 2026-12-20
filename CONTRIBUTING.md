@@ -1,6 +1,6 @@
-# Contributing to Guard
+# Contributing to the Elhio Browser Extension
 
-Thank you for considering contributing to Guard! We welcome contributions from everyone, whether it’s fixing 
+Thank you for considering contributing to the Elhio browser extension! We welcome contributions from everyone, whether it’s fixing 
 bugs, adding new features, optimizing detection, or improving documentation.
 
 The following is a set of guidelines for contributing to this repository.
@@ -21,7 +21,7 @@ Before you start writing code, make sure your development environment is set up 
 
 1. Install prerequisites: Ensure you have Node.js (v22 or higher recommended) installed.
 
-2. Clone your fork: `git clone [https://github.com/YOUR_USERNAME/guard-browser-extension.git](https://github.com/YOUR_USERNAME/guard-browser-extension.git)`
+2. Clone your fork: `git clone [https://github.com/YOUR_USERNAME/elhio-browser-extension.git](https://github.com/YOUR_USERNAME/elhio-browser-extension.git)`
 
 3. Install dependencies: `npm install` (or yarn / pnpm)
 
@@ -97,6 +97,5 @@ If you aren't writing code but found a bug or have a feature idea, please open a
 
 * Provide as much detail as possible, including your browser version and OS.
 * If it's a visual bug, include screenshots.
-* If an image was flagged incorrectly, please provide feedback by verifying the result against one of our verification 
-models (offered through API endpoints), clicking the `Mark incorrect` button in the drop-down menu, and filling out the 
-pop-up questionnaire.
+* If an image was flagged incorrectly, please give feedback in the extension: click "Look closer" in the menu on the 
+image, then the thumbs-down ("Mark as incorrect"), and fill in the form.

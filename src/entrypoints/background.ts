@@ -14,7 +14,8 @@ import {
   type VerifyImageResponse
 } from '@/lib/messaging/verifyMessages';
 import { isOpenTabRequest } from '@/lib/messaging/openTab';
-import { isAppHandoffRequest } from '@/lib/messaging/appHandoff';
+import { isColorSchemeReport } from '@/lib/messaging/colorSchemeMessages';
+import { restoreToolbarIcon, showToolbarIcon } from '@/lib/toolbar/toolbarIcon';
 import { createCheckGate, isAppSyncRequest } from '@/lib/messaging/appSync';
 import {
   isStoreHandoverRequest,
@@ -23,13 +24,13 @@ import {
 import { respondAsync } from '@/lib/messaging/respondAsync';
 import { isAppTokenRequest } from '@/lib/messaging/appToken';
 import { answerAppTokenRequest, markBackgroundContext } from '@/lib/native/appSession';
-import { isSubmitReactionRequest } from '@/lib/messaging/reactionMessages';
+import { isSubmitReactionRequest, type SubmitReactionResponse } from '@/lib/messaging/reactionMessages';
 import { isCreateShareRequest, type CreateShareResponse } from '@/lib/messaging/shareMessages';
 import { settings } from '@/lib/settings';
 import { endSession, getUserId, startSession } from '@/lib/auth/session';
+import { websiteOrigin } from '@/lib/website/urls';
 import { isEndSessionRequest, isTokenReceived } from '@/lib/messaging/sessionMessages';
 import {
-  ApiError,
   getSpaceTargetMeta,
   runImageVerification,
   createReaction,
@@ -37,6 +38,13 @@ import {
   type SpaceTargetMeta
 } from '@/lib/api';
 import { fetchWithTimeout } from '@/lib/net/fetchWithTimeout';
+import { categoryForTargetName } from '@/lib/verification/eligibility';
+import {
+  VerificationError,
+  describeReactionError,
+  describeShareError,
+  describeVerifyError
+} from '@/lib/verification/errors';
 import { t } from '@/lib/i18n';
 
 /** How long to wait for the source image download during verification. */
@@ -68,6 +76,11 @@ function openSetupOnce(): Promise<void> {
     const current = await settings.getValue();
     if (current.hasCompletedSetup || current.hasPromptedSetup) return;
 
+    // Chrome loads an extension's texts on their first use, and keeps an empty set when that is in a
+    // page closed before it has finished loading: every page then stays without text until the browser
+    // restarts. Someone closing the setup tab at once does just that, so the first use happens here.
+    t('popover_title');
+
     // Mark it prompted only once the tab actually exists. If `tabs.create` rejects, nothing was
     // opened, so the next background start should try again rather than silently swallow the user's
     // one shot at onboarding. A create that succeeds can't loop, so there's no tab-spam risk here.
@@ -79,7 +92,7 @@ function openSetupOnce(): Promise<void> {
     const latest = await settings.getValue();
     await settings.setValue({ ...latest, hasPromptedSetup: true });
   })().catch((error) => {
-    console.warn('[Guard] Could not open the setup wizard:', error);
+    console.warn('[Elhio] Could not open the setup wizard:', error);
   });
 
   return openingSetup;
@@ -89,8 +102,6 @@ function openSetupOnce(): Promise<void> {
 let reportInFlight: Promise<void> | undefined;
 /** A report was asked for while one was on its way, so one more runs after it. */
 let reportAgain = false;
-/** The throwaway tab the container app opened, waiting for a command to navigate it to. */
-let handoffTabId: number | undefined;
 
 /** How often a page or the popup may make us check the container app for changes. */
 const APP_CHECK_INTERVAL_MS = 1000;
@@ -124,19 +135,10 @@ function checkWithApp(): Promise<void> {
 /**
  * Reports to the container app and carries out whatever command comes back (Safari only).
  *
- * Serialized because the two callers collide: the handoff wakes this background page, so the report
- * fired at startup and the report fired by the handoff itself run at the same moment — and the
- * native handler drains the queued command destructively, so whichever round trip lands first gets
- * it. Left racing, the startup call would open a *second* tab while the handoff call, told there was
- * nothing to do, closed the one the app opened.
- *
- * The tab id rides along rather than being passed down into the native layer so that a report with
- * no tab (a settings write, a permission change) still picks up a command the handoff never reached
- * — that is the fallback for a user who hasn't granted site access, where no content script runs and
- * the command waits until `permissions.onAdded` wakes us.
+ * One at a time: the native handler drains a queued command destructively, so of two reports running
+ * together only one would get it.
  */
-function runReport(tabId?: number): Promise<void> {
-  if (tabId != null) handoffTabId = tabId;
+function runReport(): Promise<void> {
   // A report answers everything a cheap check would ask.
   appCheckGate.mark();
   // The settings may have changed after this report read them (taking the app's settings writes them),
@@ -147,25 +149,7 @@ function runReport(tabId?: number): Promise<void> {
     const { reportStateToApp, appCommandUrl } = await import('@/lib/native/reportState');
     const command = await reportStateToApp();
 
-    const tab = handoffTabId;
-    handoffTabId = undefined;
-
-    if (command && tab != null) {
-      const url = appCommandUrl(command);
-      await browser.tabs.update(tab, { url }).catch(async () => {
-        await browser.tabs.create({ url });
-        await browser.tabs.remove(tab).catch(() => {});
-      });
-    } else if (command) {
-      await browser.tabs.create({ url: appCommandUrl(command) });
-    } else if (tab != null) {
-      await browser.tabs.remove(tab).catch(() => {});
-    }
-
-    if (handoffTabId != null && handoffTabId !== tab) {
-      await browser.tabs.remove(handoffTabId).catch(() => {});
-      handoffTabId = undefined;
-    }
+    if (command) await browser.tabs.create({ url: appCommandUrl(command) });
   })().finally(() => {
     reportInFlight = undefined;
     if (reportAgain) {
@@ -177,13 +161,30 @@ function runReport(tabId?: number): Promise<void> {
   return reportInFlight;
 }
 
-/** Maps internal error codes from the verification flow to user-facing messages. */
-function toVerifyErrorMessage(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
-  if (message === 'unsupported-media') return t('verify_error_unsupported_media');
-  if (message === 'timeout') return t('verify_error_timeout');
-  if (error instanceof ApiError && error.status === 413) return t('verify_error_too_large');
-  return message;
+/** Downloads the image to check, naming the website's refusal as such. */
+async function downloadImage(src: string): Promise<Blob> {
+  try {
+    const response = await fetchWithTimeout(src, VERIFY_IMAGE_FETCH_TIMEOUT_MS);
+    if (!response.ok) throw new Error(`Failed to fetch image: HTTP ${response.status}`);
+    return await response.blob();
+  } catch (error) {
+    throw new VerificationError('image', { cause: error });
+  }
+}
+
+/**
+ * Whether a message comes from the website's own page, where the content script relays log-in and
+ * log-out. Every other page is refused, so that no other website can hand over a session or end one.
+ *
+ * @param sender - The message's sender
+ */
+function isFromWebsite(sender: Browser.runtime.MessageSender): boolean {
+  if (!sender.url) return false;
+  try {
+    return new URL(sender.url).origin === websiteOrigin();
+  } catch {
+    return false;
+  }
 }
 
 export default defineBackground({
@@ -192,6 +193,13 @@ export default defineBackground({
     browser.runtime.onInstalled.addListener((details) => {
       if (details.reason === 'install' && !import.meta.env.SAFARI) void openSetupOnce();
     });
+
+    // Firefox switches the icon by itself (`theme_icons`). Listening for the browser's start is what
+    // starts this background then; otherwise the icon would wait for the first page's report.
+    if (!import.meta.env.FIREFOX) {
+      void restoreToolbarIcon();
+      browser.runtime.onStartup.addListener(() => void restoreToolbarIcon());
+    }
 
     if (import.meta.env.SAFARI) {
       // Setup happens in the container app on Safari, so no setup tab opens here; the popup and
@@ -216,18 +224,16 @@ export default defineBackground({
       // but rejecting any foreign sender keeps that guarantee explicit.
       if (sender.id !== browser.runtime.id) return undefined;
 
-      // PATH 0: the container app is handing off — collect its instruction and turn the throwaway
-      // page it opened into the page the user actually asked for.
-      if (import.meta.env.SAFARI && isAppHandoffRequest(message)) {
-        // Returning the promise keeps the non-persistent page alive until the navigation has
-        // happened; otherwise Safari may unload us mid-handoff and the tap appears to do nothing.
-        return runReport(sender.tab?.id).then(() => undefined);
-      }
-
-      // PATH 0.1: a page or the popup asks whether the container app changed something (Safari only).
+      // PATH 0: a page or the popup asks whether the container app changed something (Safari only).
       // Returning the promise keeps the non-persistent page alive until the change is taken.
       if (import.meta.env.SAFARI && isAppSyncRequest(message)) {
         return checkWithApp().then(() => undefined);
+      }
+
+      // PATH 0.5: a page says whether the system is light or dark, for the toolbar icon. Answered through
+      // `respondAsync`, which keeps a non-persistent background alive until the icon is set.
+      if (!import.meta.env.FIREFOX && isColorSchemeReport(message)) {
+        return respondAsync(showToolbarIcon(message.scheme), sendResponse);
       }
 
       // PATH 1: classification
@@ -301,17 +307,14 @@ export default defineBackground({
         const work = (async (): Promise<VerifyImageResponse> => {
           try {
             const { refreshToken, verificatorSpace } = await settings.getValue();
-            if (!refreshToken) throw new Error(t('verify_error_not_signed_in'));
-            if (!verificatorSpace) throw new Error(t('verify_error_no_space'));
+            if (!refreshToken) return { success: false, error: t('verify_error_not_signed_in') };
+            if (!verificatorSpace) {
+              return { success: false, error: t('verify_error_no_space'), remedy: 'spaces' };
+            }
 
             const userId = await getUserId();
 
-            // Download the image bytes to upload for verification.
-            const imageResponse = await fetchWithTimeout(message.src, VERIFY_IMAGE_FETCH_TIMEOUT_MS);
-            if (!imageResponse.ok) {
-              throw new Error(`Failed to fetch image: HTTP ${imageResponse.status}`);
-            }
-            const blob = await imageResponse.blob();
+            const blob = await downloadImage(message.src);
 
             const result = await runImageVerification({
               spaceId: verificatorSpace,
@@ -319,38 +322,39 @@ export default defineBackground({
               blob
             });
 
-            // Result items only carry a target_id + outcome label, so resolve each target's
-            // detection category and feedback reactions via the space's (cached) target list.
+            // The space's (cached) target list has the answers feedback offers for a wrong result, and
+            // places a score whose target name isn't known. A result without it still stands.
             const targetMeta: Record<string, SpaceTargetMeta> =
               await getSpaceTargetMeta(verificatorSpace).catch(() => ({}));
 
             const data: VerifyImageData = {
               predictionId: result.predictionId,
-              results: result.results.map((item) => ({
-                targetId: item.target_id,
-                category: targetMeta[item.target_id]?.category ?? null,
-                reactions: targetMeta[item.target_id]?.reactions ?? {},
-                label: item.label,
-                score: item.score,
-                description: item.description ?? undefined
+              results: result.scores.map(({ target, score, label, description }) => ({
+                targetId: target.id,
+                category: categoryForTargetName(target.name) ?? targetMeta[target.id]?.category ?? null,
+                reactions: targetMeta[target.id]?.reactions ?? {},
+                label,
+                score,
+                description: description ?? undefined
               }))
             };
 
             return { success: true, data };
           } catch (error) {
-            return { success: false, error: toVerifyErrorMessage(error) };
+            console.warn('[Elhio] Closer check failed:', error);
+            return { success: false, ...describeVerifyError(error) };
           }
         })();
         return respondAsync(work, sendResponse);
       }
 
-      // PATH 3: open a URL in a new tab (menu "Sign in" / "Choose a space")
+      // PATH 3: open a URL in a new tab (menu "Log in", "Choose a space", "Buy tokens")
       if (isOpenTabRequest(message)) {
         // Only ever open web pages or our own extension pages — never javascript:/data:/file: etc.
         if (isSafeTabUrl(message.url)) {
           void browser.tabs.create({ url: message.url });
         } else {
-          console.warn('[Guard] Blocked OPEN_TAB for unsafe URL:', message.url);
+          console.warn('[Elhio] Blocked OPEN_TAB for unsafe URL:', message.url);
         }
         return undefined;
       }
@@ -374,9 +378,10 @@ export default defineBackground({
 
       // PATH 3.5: the website handed over a session after a login. Stored here rather than in an
       // extension page because the sign-in can start from the in-page badge menu — PATH 3 above
-      // opens the tab and then no extension page is open to hear the result, so it used to be
-      // dropped and the user stayed signed out with the login tab left behind.
+      // opens the tab and then no extension page is open to hear the result. Only the website itself
+      // may hand one over.
       if (isTokenReceived(message)) {
+        if (!isFromWebsite(sender)) return undefined;
         const tabId = sender.tab?.id;
         const work = (async () => {
           // Merged over the current value: this must not disturb `hasCompletedSetup`, `targets` or
@@ -393,27 +398,26 @@ export default defineBackground({
       // PATH 3.6: the website signed out, relayed by the content script. Ended here, where the API
       // can be called with the extension's own origin, rather than in the page.
       if (isEndSessionRequest(message)) {
+        if (!isFromWebsite(sender)) return undefined;
         return endSession().then(() => undefined);
       }
 
-      // PATH 4: submit a feedback reaction (the response is just an acknowledgement)
+      // PATH 4: submit a feedback reaction
       if (isSubmitReactionRequest(message)) {
-        const work = (async (): Promise<undefined> => {
+        const work = (async (): Promise<SubmitReactionResponse> => {
           try {
-            const { refreshToken } = await settings.getValue();
-            if (refreshToken) {
-              await createReaction({
-                predictionId: message.predictionId,
-                targetId: message.targetId,
-                isPositive: message.isPositive,
-                keyValue: message.keyValue,
-                description: message.description
-              });
-            }
+            await createReaction({
+              predictionId: message.predictionId,
+              targetId: message.targetId,
+              isPositive: message.isPositive,
+              keyValue: message.keyValue,
+              description: message.description
+            });
+            return { success: true };
           } catch (error) {
-            console.warn('[Guard] Failed to submit reaction:', error);
+            console.warn('[Elhio] Failed to submit reaction:', error);
+            return { success: false, ...describeReactionError(error) };
           }
-          return undefined;
         })();
         return respondAsync(work, sendResponse);
       }
@@ -422,8 +426,6 @@ export default defineBackground({
       if (isCreateShareRequest(message)) {
         const work = (async (): Promise<CreateShareResponse> => {
           try {
-            const { refreshToken } = await settings.getValue();
-            if (!refreshToken) throw new Error(t('verify_error_not_signed_in'));
             const share = await createPredictionShare({
               predictionId: message.predictionId,
               targetId: message.targetId,
@@ -431,10 +433,8 @@ export default defineBackground({
             });
             return { success: true, shareUrl: share.share_url };
           } catch (error) {
-            return {
-              success: false,
-              error: error instanceof Error ? error.message : String(error)
-            };
+            console.warn('[Elhio] Failed to create a share link:', error);
+            return { success: false, error: describeShareError(error) };
           }
         })();
         return respondAsync(work, sendResponse);

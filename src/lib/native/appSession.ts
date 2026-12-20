@@ -12,19 +12,19 @@ import { clearSession, settings, type Settings } from '@/lib/settings/store';
 import { NATIVE_APPLICATION_ID } from './nativeApplication';
 
 /**
- * On Safari, Guard uses the container app's session instead of one of its own: one account, signed in
+ * On Safari, the extension uses the container app's session instead of one of its own: one account, signed in
  * once, in the app.
  *
- * The app keeps and renews the refresh token, which never reaches the extension. Guard keeps only the
+ * The app keeps and renews the refresh token, which never reaches the extension, which keeps only the
  * access token, with `refreshToken` set to {@link APP_SESSION} as the marker that it belongs to the app,
  * and asks the native part for a new one when it runs out or the API refuses it.
  *
- * Every state report's reply says whether the app is signed in ({@link followAppSession}): Guard takes
+ * Every state report's reply says whether the app is signed in ({@link followAppSession}): the extension takes
  * the app's session when there is one for the same API, ending a session of its own from the website,
  * and drops it when the app signed out. A session from the website stays in use while the app has none.
  */
 
-/** Stands in for the refresh token while Guard uses the app's session. */
+/** Stands in for the refresh token while the extension uses the app's session. */
 export const APP_SESSION = 'elhio-app-session';
 
 /** Whether the session in `current` is the app's. */
@@ -73,7 +73,7 @@ export async function followAppSession(state: AppSessionState | undefined): Prom
   const appHasOne = state.signedIn && isOurApi(state.apiUrl);
 
   if (appHasOne && !usesAppSession(current)) {
-    // A session of Guard's own, from the website: ended, so only one account is signed in.
+    // A session of the extension's own, from the website: ended, so only one account is signed in.
     if (current.refreshToken) void revokeRefreshToken(current.refreshToken);
     await settings.setValue({
       ...(await settings.getValue()),
@@ -82,9 +82,9 @@ export async function followAppSession(state: AppSessionState | undefined): Prom
       refreshToken: APP_SESSION,
       isLoggedIn: true
     });
-    // Fetched now rather than on first use, so the badge menu shows Guard signed in at once.
+    // Fetched now rather than on first use, so the badge menu shows the extension signed in at once.
     await fetchAppToken(null).catch((error) => {
-      console.warn('[Guard] Could not get a token from the app:', error);
+      console.warn('[Elhio] Could not get a token from the app:', error);
     });
   } else if (!state.signedIn && usesAppSession(current)) {
     await clearSession();
@@ -105,7 +105,7 @@ export function markBackgroundContext(): void {
  * From any context: pages and the popup ask the background, which asks the native part.
  *
  * @param rejected - A token the API just refused, or that ran out; never handed back
- * @throws {ApiError} 401 when the app is signed out (Guard's copy is cleared), 503 when the app could
+ * @throws {ApiError} 401 when the app is signed out (the extension's copy is cleared), 503 when the app could
  *   not renew right now (offline): the session stays for the next attempt
  */
 export async function fetchAppToken(rejected: string | null): Promise<string> {

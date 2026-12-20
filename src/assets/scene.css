@@ -1,0 +1,63 @@
+/* The owl scene beside the setup, by day and by night: the website's tokens, as in `theme.css`. */
+@theme inline {
+  --color-scene-sky: var(--scene-sky);
+  --color-scene-sun: var(--scene-sun);
+  --color-scene-mountain: var(--scene-mountain);
+  --color-scene-snow: var(--scene-snow);
+  --color-scene-hill: var(--scene-hill);
+  --color-scene-conifer: var(--scene-conifer);
+  --color-scene-crown: var(--scene-crown);
+  --color-scene-trunk: var(--scene-trunk);
+  --color-scene-meadow: var(--scene-meadow);
+  --color-scene-ground: var(--scene-ground);
+  --color-scene-rock: var(--scene-rock);
+  --color-scene-rock-light: var(--scene-rock-light);
+  --color-scene-star: var(--scene-star);
+  --color-owl-body: var(--owl-body);
+  --color-owl-face: var(--owl-face);
+  --color-owl-eye: var(--owl-eye);
+  --color-owl-beak: var(--owl-beak);
+}
+
+:root {
+  --scene-sky: #f5f5f4;
+  --scene-sun: #f3dece;
+  --scene-halo: 0.35;
+  --scene-mountain: #e7e5e4;
+  --scene-snow: #fafaf9;
+  --scene-hill: #d6d3d1;
+  --scene-conifer: #8f8984;
+  --scene-crown: #b3aeaa;
+  --scene-trunk: #a8a29e;
+  --scene-meadow: #c9c5c2;
+  --scene-ground: #b3aeaa;
+  --scene-rock: #a8a29e;
+  --scene-rock-light: #d6d3d1;
+  --scene-star: #fafaf9;
+  --scene-stars: 0;
+  --owl-body: #9a8778;
+  --owl-face: #efe7df;
+  --owl-eye: #44403c;
+  --owl-beak: #cdb29b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --scene-sky: #1f1b18;
+    --scene-sun: #e7e5e4;
+    --scene-halo: 0.12;
+    --scene-mountain: #34302c;
+    --scene-snow: #57534e;
+    --scene-hill: #2b2723;
+    --scene-conifer: #141210;
+    --scene-crown: #3a3531;
+    --scene-trunk: #4a443f;
+    --scene-meadow: #221e1b;
+    --scene-ground: #1a1715;
+    --scene-rock: #3f3934;
+    --scene-rock-light: #57534e;
+    --scene-star: #d6d3d1;
+    --scene-stars: 0.9;
+    --owl-body: #7c6d61;
+  }
+}

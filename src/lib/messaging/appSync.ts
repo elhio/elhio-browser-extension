@@ -2,9 +2,9 @@
 export const APP_SYNC_MESSAGE = 'APP_SYNC';
 
 /**
- * Asks the background whether the container app changed something Guard has to take (Safari only).
+ * Asks the background whether the container app changed something the extension has to take (Safari only).
  *
- * The app can't message the extension on iOS, so Guard asks at the moments a change could matter: a
+ * The app can't message the extension on iOS, so the extension asks at the moments a change could matter: a
  * page opening, the user coming back to Safari or to a tab, the popup opening. The background answers
  * from a cheap revision check and only reports in full when something changed (`appSync.ts` in
  * `lib/native`).

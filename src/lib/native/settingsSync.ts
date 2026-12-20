@@ -2,7 +2,7 @@ import { settings, type Settings } from '@/lib/settings/store';
 import type { TargetsState } from '@/lib/detection';
 
 /**
- * Guard's settings travelling between the extension and the container app (Safari only).
+ * The settings travelling between the extension and the container app (Safari only).
  *
  * The app shows and changes the settings below; the setup flags and the session travel separately.
  * They move as a whole set, and the newer side wins: the extension reports its set with the time it last

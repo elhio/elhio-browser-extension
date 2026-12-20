@@ -1,4 +1,4 @@
-import { test as base, chromium, type BrowserContext, type Worker } from "@playwright/test";
+import { test as base, chromium, type BrowserContext, type Page, type Worker } from "@playwright/test";
 import path from "path";
 
 /** The production build the fixture loads as an unpacked extension. Run `wxt build` first. */
@@ -158,3 +158,50 @@ export const API_ORIGIN = new URL(
 
 /** A stand-in for the real site, served on whichever origin a spec routes. */
 export const WEBSITE_STUB_HTML = `<!doctype html><html><body>website stub</body></html>`;
+
+/** A token that names its user, as the API's do: what is remembered is kept for that user only. */
+export const USER_TOKEN = ["{}", '{"sub":"u1"}', "s"].map((part) => btoa(part).replace(/=+$/, "")).join(".");
+
+const ALL_TARGETS = ["AI-Generated", "Violent", "Explicit"];
+const ANSWERS: Record<string, unknown> = {
+  "/users/me": { id: "u1", name: "ada", full_name: "Ada Lovelace", active_plan_name: "Individual", is_restricted: false },
+  "/users/me/usage": { base_tokens: 50000, purchased_tokens: 0, rewarded_tokens: 0, consumed_tokens: 12480 },
+  "/users/me/subscription": { plan_name: "Individual", allow_bundle_purchases: true },
+  "/spaces": {
+    data: [
+      { id: "s1", name: "Default", enabled_media: ["image"], enabled_target_names: ALL_TARGETS },
+      { id: "s2", name: "Press desk", enabled_media: ["image"], enabled_target_names: ["AI-Generated"] },
+    ],
+    count: 2,
+  },
+};
+
+/** Answers for an account with two spaces, of which the second only looks for AI. */
+export async function stubAccount(context: BrowserContext): Promise<void> {
+  await context.route(`${API_ORIGIN}/**`, (route) => {
+    const path = new URL(route.request().url()).pathname.replace("/api/v1", "");
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(ANSWERS[path] ?? {}) });
+  });
+}
+
+/**
+ * Notes every state the page's switches and radio buttons are drawn in, and every movement of them.
+ *
+ * @returns Reads what was noted: the states as a row of `true` and `false`, and `moves`
+ */
+export async function recordSwitches(page: Page): Promise<() => Promise<string[]>> {
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    Object.assign(window, { seen });
+    const controls = "[role=switch], [role=radio]";
+    const note = () => {
+      const states = [...document.querySelectorAll(controls)].map((node) => node.getAttribute("aria-checked")).join(" ");
+      if (states && seen.at(-1) !== states) seen.push(states);
+    };
+    new MutationObserver(note).observe(document, { childList: true, subtree: true, attributes: true });
+    addEventListener("transitionrun", (event) => {
+      if ((event.target as Element).closest(controls)) seen.push("moves");
+    });
+  });
+  return () => page.evaluate(() => (window as unknown as { seen: string[] }).seen);
+}

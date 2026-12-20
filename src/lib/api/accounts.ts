@@ -10,7 +10,7 @@ import { ApiError, fetchWithAuth } from './client';
  * @property full_name - The user's full display name
  * @property avatar_url - The URL pointing to the user's profile picture, if one exists
  * @property active_plan_name - The name of the user's current subscription or access plan (e.g.,
- *   'Individual'). Absent until the profile loads, and for an account with no active subscription
+ *   'Individual'), or null for an account with no active subscription
  * @property is_restricted - Whether the account is barred from buying. The API enforces this itself
  *   (a purchase from a restricted account is rejected), so the flag exists here only to stop the UI
  *   offering a route the server will refuse
@@ -20,7 +20,7 @@ export interface UserProfile {
   name: string;
   full_name: string;
   avatar_url?: string | null;
-  active_plan_name: string;
+  active_plan_name: string | null;
   is_restricted: boolean;
 }
 

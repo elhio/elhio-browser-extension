@@ -1,0 +1,31 @@
+/*
+ * The menu on an image, inside other people's websites.
+ *
+ * Only the menu's own files are searched for classes, so the pages' don't load on every website.
+ */
+@import 'tailwindcss' source(none);
+@import './theme.css';
+
+@source '../components/overlay';
+@source '../components/ui/variants.ts';
+
+/* In pixels: `rem` follows the website's root size, and the menu would shrink or grow with it. */
+@theme {
+  --spacing: 4px;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+}
+
+/* Handed over by `loadMenuFont`; a name of its own, so the website's text can't pick it up. */
+@theme inline {
+  --font-sans: 'Elhio Inter', ui-sans-serif, system-ui, sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+  }
+}

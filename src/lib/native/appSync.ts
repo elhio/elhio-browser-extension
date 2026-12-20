@@ -3,9 +3,9 @@ import { sendToApp } from './nativeApplication';
 /**
  * The cheap check that brings the container app's changes over at once (Safari only).
  *
- * iOS has no way for an app to message its Safari extension, so Guard asks. The app keeps a revision
- * number and raises it whenever it changes something Guard has to take: Guard's settings, or signing in
- * or out. Guard remembers the revision of the last full report and sends it along; the native part
+ * iOS has no way for an app to message its Safari extension, so the extension asks. The app keeps a revision
+ * number and raises it whenever it changes something the extension has to take: its settings, or signing in
+ * or out. The extension remembers the revision of the last full report and sends it along; the native part
  * compares the two and answers `changed`. Only then does the background send its full report
  * (`reportState.ts`), whose reply carries the changes.
  */
@@ -27,7 +27,7 @@ export async function checkAppForChanges(): Promise<boolean> {
       | undefined;
     return reply?.changed === true;
   } catch (error) {
-    console.warn('[Guard] Could not check the app for changes:', error);
+    console.warn('[Elhio] Could not check the app for changes:', error);
     return false;
   }
 }

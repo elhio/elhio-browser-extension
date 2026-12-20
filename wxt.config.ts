@@ -11,12 +11,13 @@ export default defineConfig({
   srcDir: 'src',
   modules: ['@wxt-dev/module-react', '@wxt-dev/auto-icons'],
   autoIcons: {
-    baseIconPath: 'assets/guard.svg',
+    baseIconPath: 'assets/tile.svg',
+    sizes: [512, 256, 128, 96, 64, 48, 32, 16],
     developmentIndicator: false
   },
   zip: {
     excludeSources: ['node_modules', '.git', 'dist', '.wxt'],
-    name: 'guard-browser-extension',
+    name: 'elhio-browser-extension',
   },
   vite: () => ({
     build: {
@@ -43,11 +44,14 @@ export default defineConfig({
 
           for (const file of filesToCopy) {
             const srcPath = path.join(srcDir, file);
-            const destPath = path.join(destDir, file);
-
-            if (fs.existsSync(srcPath)) {
-              fs.copyFileSync(srcPath, destPath);
+            if (!fs.existsSync(srcPath)) {
+              // Without these the build still succeeds, and only the on-device model fails, at runtime.
+              throw new Error(
+                `copy-onnx-wasm-files: ${srcPath} is missing. onnxruntime-web (via @huggingface/transformers) ` +
+                  'renamed or dropped it; update `filesToCopy` and `wasmPaths` in src/lib/localModel/runner.ts.'
+              );
             }
+            fs.copyFileSync(srcPath, path.join(destDir, file));
           }
         }
       },
@@ -118,6 +122,7 @@ export default defineConfig({
           ? "script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'self';"
           : "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';",
     },
+    web_accessible_resources: [{ resources: ['fonts/inter.woff2'], matches: ['*://*/*'] }],
     host_permissions: ['<all_urls>'],
   })
 });

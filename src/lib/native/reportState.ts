@@ -14,7 +14,7 @@ import { noteAppRevision } from './appSync';
  * parks it in shared UserDefaults for the app.
  *
  * The same round trip carries things the other way, since the app can't reach the extension by itself:
- * Guard's settings when they were changed in the app (`settingsSync.ts`), whether the app is signed in
+ * the settings when they were changed in the app (`settingsSync.ts`), whether the app is signed in
  * (`appSession.ts`), and, from older app builds, a command to open a page (iOS refuses
  * `safari-web-extension://` URLs from an app).
  *
@@ -29,23 +29,9 @@ interface NativeReply extends AppSettingsReply {
   openSetup?: boolean;
   /** The app's "Settings" button was pressed. */
   openOptions?: boolean;
-  /** The container app's own version (`CFBundleShortVersionString`), sent with every reply. */
-  appVersion?: string;
   /** The app's revision this reply reflects; the next cheap check compares against it (`appSync.ts`). */
   revision?: number;
 }
-
-/**
- * The version of the container app this extension ships in, as its native handler last reported it.
- *
- * The App Store versions the app, not the extension, and the app is released from its own repository
- * on its own schedule — so the Safari update check compares the store's version against this rather
- * than against the manifest. `null` until the handler has answered once, or with an app build that
- * predates the field; the update check then falls back to the manifest version.
- */
-export const containerAppVersion = storage.defineItem<string | null>('local:containerAppVersion', {
-  fallback: null
-});
 
 /** A report is answered from local state; far slower means the native part is gone. */
 const REPORT_TIMEOUT_MS = 10_000;
@@ -56,10 +42,9 @@ export type AppCommand = 'openSetup' | 'openOptions';
 /**
  * The extension page that carries out a command.
  *
- * `/options.html` rather than `runtime.openOptionsPage()` so the caller controls *how* the page
- * opens — the handoff navigates the tab it was given instead of leaving a spare one behind. It's
- * also what the popup and the badge menu already link to, and Safari's `options_ui` has no
- * `open_in_tab`, so `openOptionsPage()` was opening a tab regardless, just less predictably.
+ * `/options.html` rather than `runtime.openOptionsPage()`: it's what the popup and the badge menu
+ * link to, and Safari's `options_ui` has no `open_in_tab`, so `openOptionsPage()` opens a tab
+ * regardless, just less predictably.
  */
 export function appCommandUrl(command: AppCommand): string {
   return browser.runtime.getURL(command === 'openSetup' ? '/setup.html' : '/options.html');
@@ -89,17 +74,15 @@ async function hasSiteAccess(): Promise<boolean> {
 /**
  * Reports the extension's state to the container app and returns any command it left for us.
  *
- * Reporting only — carrying the command out is the caller's job. The handoff wants to reuse the tab
- * the app opened, while a report triggered by a settings or permission change has no tab to reuse,
- * and the native handler drains the command destructively, so exactly one caller may act on it.
- * Keeping the decision out here is what lets the background serialise those two paths.
+ * Reporting only — carrying the command out is the caller's job: the native handler drains the command
+ * destructively, so exactly one caller may act on it, and the background is the one that runs these
+ * reports one at a time.
  *
  * Safe to call often — it's a plain message round trip with no side effects beyond the reply.
  */
 export async function reportStateToApp(): Promise<AppCommand | null> {
   try {
-    // Both are IPC hops and neither depends on the other, so overlap them: this sits on the handoff's
-    // critical path, between the user's tap and the page they asked for.
+    // Both are IPC hops and neither depends on the other, so overlap them.
     const [current, siteAccess] = await Promise.all([settings.getValue(), hasSiteAccess()]);
     const synced = syncedSettings(current);
     const settingsChangedAt = await noteSettingsChange(synced);
@@ -109,8 +92,7 @@ export async function reportStateToApp(): Promise<AppCommand | null> {
       hasCompletedSetup: current.hasCompletedSetup,
       hasSiteAccess: siteAccess,
       // The app has no way to know which site this build talks to — it's baked in here at build time
-      // and differs between a dev server and production. It matters: the app opens this URL to hand
-      // off to us, and the content script only honours the handoff marker on this exact host.
+      // and differs between a dev server and production.
       websiteUrl: import.meta.env.VITE_WEBSITE_URL,
       apiUrl: import.meta.env.VITE_API_URL,
       settings: synced,
@@ -122,24 +104,17 @@ export async function reportStateToApp(): Promise<AppCommand | null> {
     let tookAll = true;
     await applyAppSettings(reply).catch((error) => {
       tookAll = false;
-      console.warn('[Guard] Could not take the settings from the app:', error);
+      console.warn('[Elhio] Could not take the settings from the app:', error);
     });
     await followAppSession(reply?.appSession).catch((error) => {
       tookAll = false;
-      console.warn('[Guard] Could not follow the app\'s session:', error);
+      console.warn('[Elhio] Could not follow the app\'s session:', error);
     });
     // Only once the reply is taken: after a failed write the old revision stays, so the next check asks
     // again.
     if (tookAll) {
       await noteAppRevision(reply).catch((error) => {
-        console.warn('[Guard] Could not note the app\'s revision:', error);
-      });
-    }
-
-    // Not awaited: this sits on the handoff's critical path, and nothing here depends on it landing.
-    if (typeof reply?.appVersion === 'string') {
-      containerAppVersion.setValue(reply.appVersion).catch((error) => {
-        console.warn('[Guard] Could not store the app version:', error);
+        console.warn('[Elhio] Could not note the app\'s revision:', error);
       });
     }
 
@@ -149,7 +124,7 @@ export async function reportStateToApp(): Promise<AppCommand | null> {
   } catch (error) {
     // The bridge is best-effort: if the app never launched, or the handler isn't reachable, the
     // extension must carry on detecting regardless.
-    console.warn('[Guard] Could not report state to the app:', error);
+    console.warn('[Elhio] Could not report state to the app:', error);
     return null;
   }
 }
