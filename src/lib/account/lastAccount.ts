@@ -10,12 +10,16 @@ export type KnownSpace = Pick<SpacePublic, 'id' | 'name' | 'enabled_media' | 'en
  * this at once, while it asks again.
  *
  * @property session - Whose account it is (see `sessionKey`). It says nothing about anybody else's
+ * @property profileFetchedAt - When the API sent the profile. Until it is stale, the next opening doesn't ask again
+ * @property subscriptionFetchedAt - The same for the subscription
  */
 export interface LastAccount {
   session: string;
   profile?: UserProfile;
+  profileFetchedAt?: number;
   usage?: UserUsage;
   subscription?: Subscription | null;
+  subscriptionFetchedAt?: number;
   spaces?: KnownSpace[];
 }
 

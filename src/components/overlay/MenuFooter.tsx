@@ -1,6 +1,6 @@
-import { useReducer, type ReactNode } from 'react';
+import { useReducer, type MouseEvent, type ReactNode } from 'react';
 import { browser } from 'wxt/browser';
-import { cn } from 'cn';
+import { clsx } from 'cn/lite';
 import { ForwardIcon, ThumbsDownIcon, ThumbsUpIcon } from 'lucide-react';
 
 import { buttonVariants } from '@/components/ui/variants';
@@ -54,6 +54,8 @@ function pageOf(kind: MenuActionKind): string | null {
 
 interface MenuFooterProps {
   entry: OverlayEntry;
+  /** The copy of the image whose ring opened the menu. */
+  element: HTMLImageElement;
   settings: OverlaySettings;
   /** Whether feedback/share actions can be offered (a verified target is on the active tab). */
   canFeedback: boolean;
@@ -67,27 +69,35 @@ interface MenuFooterProps {
  * What can be done with the image: the next step in the right corner, uncovering the image beside it, and on
  * the left, once Elhio has looked closer, sharing and the two thumbs, as below a result on the website.
  */
-export function MenuFooter({ entry, settings, canFeedback, feedbackGiven, onFeedback, onShare }: MenuFooterProps) {
+export function MenuFooter({
+  entry,
+  element,
+  settings,
+  canFeedback,
+  feedbackGiven,
+  onFeedback,
+  onShare,
+}: MenuFooterProps) {
   const [, force] = useReducer((n: number) => n + 1, 0);
 
-  const element = entry.element;
   const action = getCurrentAction();
   const coverable = isImageFlaggedForAction(element) && (action === 'blur' || action === 'hide');
   const actions = menuActions({
-    signedIn: !!settings.token,
+    signedIn: settings.signedIn,
     hasSpace: !!settings.verificatorSpace,
     verify: entry.verify,
     cover: !coverable ? null : isImageRevealed(element) ? 'uncovered' : 'covered',
   });
 
-  const run = (kind: MenuActionKind) => {
+  const run = (kind: MenuActionKind, event: MouseEvent) => {
     const page = pageOf(kind);
     if (page) {
       openTab(page);
       // Whoever comes back with tokens or a space can try again
       clearVerifyError(entry.src);
     } else if (kind === 'verify') {
-      void lookCloser(entry.src);
+      // A token is spent only on the user's own click, never on one the website made up
+      if (event.isTrusted) void lookCloser(entry.src);
     } else {
       (kind === 'reveal' ? revealImage : hideImage)(element);
       force();
@@ -130,7 +140,7 @@ export function MenuFooter({ entry, settings, canFeedback, feedbackGiven, onFeed
               // Covering the image again is never the next step, so it stays quiet even in the corner
               variant={index === actions.length - 1 && kind !== 'hide' ? 'default' : 'outline'}
               busy={kind === 'verify' && entry.verify.state === 'pending'}
-              onClick={() => run(kind)}
+              onClick={(event) => run(kind, event)}
             >
               {t(LABEL_KEYS[kind])}
             </MenuButton>
@@ -164,10 +174,11 @@ function IconAction({
       aria-pressed={chosen || undefined}
       onClick={onClick}
       disabled={disabled}
-      className={cn(
+      className={clsx(
         buttonVariants({ variant: 'outline', size: 'icon' }),
-        'cursor-pointer rounded-none not-first:border-l-0 first:rounded-l-lg last:rounded-r-lg focus-visible:z-10',
-        chosen && 'bg-muted disabled:opacity-100 dark:bg-muted'
+        // Joined without merging: each override wins by a more specific selector instead
+        'cursor-pointer not-first:rounded-l-none not-first:border-l-0 not-last:rounded-r-none focus-visible:z-10',
+        'aria-pressed:bg-muted aria-pressed:disabled:opacity-100 aria-pressed:dark:bg-muted'
       )}
     >
       {children}

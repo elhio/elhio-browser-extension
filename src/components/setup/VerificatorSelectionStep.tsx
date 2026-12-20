@@ -1,66 +1,32 @@
-import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
 import { ChoiceCard } from '@/components/ui/ChoiceCard';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Spinner } from '@/components/ui/spinner';
-import { t, type MessageKey } from '@/lib/i18n';
-import { fetchUserProfile, fetchUserSpaces } from '@/lib/api';
+import type { KnownSpace } from '@/lib/account/lastAccount';
+import { profileQuery, useSpaces } from '@/lib/account/useAccount';
+import { t } from '@/lib/i18n';
 import type { TargetsState } from '@/lib/detection';
-import { describeSpace } from '@/lib/verification/describeSpace';
-import { checkSpaceEligibility, type EligibilityReason } from '@/lib/verification/eligibility';
+import { describeProblem, describeSpace } from '@/lib/verification/describeSpace';
+import { checkSpaceEligibility } from '@/lib/verification/eligibility';
 import { SetupStep } from './SetupStep';
 
-const REASON_KEYS: Record<EligibilityReason, MessageKey> = {
-  media: 'setup_verificator_error_media',
-  aiGenerated: 'setup_verificator_error_target_ai',
-  violent: 'setup_verificator_error_target_violent',
-  explicit: 'setup_verificator_error_target_explicit',
-};
-
 interface VerificatorSelectionStepProps {
-  token: string | null;
+  /** Who is signed in (see `sessionKey`). */
+  session: string;
   selectedSpace: string | null;
   targets: TargetsState;
   /** `null` keeps every check on the device. */
-  onSelect: (spaceId: string | null) => void;
+  onSelect: (space: KnownSpace | null) => void;
 }
 
-export function VerificatorSelectionStep({
-  token,
-  selectedSpace,
-  targets,
-  onSelect
-}: VerificatorSelectionStepProps) {
-  const { data: user, isLoading: isUserLoading } = useQuery({
-    queryKey: ['userProfile', token],
-    queryFn: () => fetchUserProfile(),
-    enabled: !!token,
-    staleTime: 1000 * 60 * 5,
-  });
-
-  const { data: spaces = [], isLoading: isSpacesLoading } = useQuery({
-    queryKey: ['userSpaces', token, user?.id],
-    queryFn: () => fetchUserSpaces(user!.id),
-    enabled: !!token && !!user?.id,
-    staleTime: 1000 * 60 * 5,
-  });
-
-  const isLoading = isUserLoading || isSpacesLoading;
-
-  useEffect(() => {
-    if (selectedSpace && spaces.length > 0) {
-      const activeSpace = spaces.find(s => s.id === selectedSpace);
-      if (activeSpace) {
-        const { eligible } = checkSpaceEligibility(activeSpace, targets);
-        if (!eligible) {
-          queueMicrotask(() => {
-            onSelect(null);
-          });
-        }
-      }
-    }
-  }, [selectedSpace, spaces, targets, onSelect]);
+/** The space that closer checks run in. A space that doesn't suit the targets can't be chosen. */
+export function VerificatorSelectionStep({ session, selectedSpace, targets, onSelect }: VerificatorSelectionStepProps) {
+  const user = useQuery(profileQuery(session));
+  const { spaces, isUnavailable } = useSpaces(session, user.data?.id);
+  // Without the profile or the spaces, only "None" is left to choose
+  const isLoading = user.isLoading || (!!user.data && !spaces && !isUnavailable);
+  const list = spaces ?? [];
 
   return (
     <SetupStep title={t('setup_space_heading')} description={t('setup_space_subheading')}>
@@ -70,7 +36,7 @@ export function VerificatorSelectionStep({
         <RadioGroup
           aria-label={t('setup_space_heading')}
           value={selectedSpace ?? ''}
-          onValueChange={(value) => onSelect(String(value) || null)}
+          onValueChange={(value) => onSelect(list.find(({ id }) => id === value) ?? null)}
           className="gap-2.5"
         >
           <ChoiceCard
@@ -78,7 +44,7 @@ export function VerificatorSelectionStep({
             description={t('space_none_desc')}
             control={<RadioGroupItem value="" data-testid="radio-no-space" />}
           />
-          {spaces.map((space) => {
+          {list.map((space) => {
             const { eligible, reason } = checkSpaceEligibility(space, targets);
 
             return (
@@ -86,7 +52,7 @@ export function VerificatorSelectionStep({
                 key={space.id}
                 title={space.name}
                 description={describeSpace(space)}
-                reason={reason ? t(REASON_KEYS[reason]) : undefined}
+                reason={reason && describeProblem(reason)}
                 control={<RadioGroupItem value={space.id} disabled={!eligible} data-testid={`radio-${space.id}`} />}
               />
             );

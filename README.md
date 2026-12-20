@@ -17,13 +17,13 @@
 sexual content before you see them.
 
 **⚡ Fast Local Inference:** Runs a lightweight AI classification model entirely on-device using ONNX Runtime 
-and WebAssembly. To save system resources, you can disable the AI model and rely on instant C2PA metadata checks.
+and WebAssembly. To save system resources, choose the Quick check, which reads only the image's C2PA metadata.
 
-**🌐 Deep Scan Verification:** Not sure about a local result? Click “Look closer” in the menu on the image, and Elhio 
+**🌐 Closer Check:** Not sure about a local result? Click “Look closer” in the menu on the image, and Elhio 
 checks that one image more thoroughly on our servers.
 
 **⚙️ Granular Control:** Toggle specific detection targets (e.g., turn off violence detection but keep AI detection), 
-choose how the extension reacts to flagged content (mark, blur, or hide), or whitelist specific websites.
+choose how the extension reacts to flagged content (mark, blur, or hide), or skip specific websites.
 
 ## Installation
 

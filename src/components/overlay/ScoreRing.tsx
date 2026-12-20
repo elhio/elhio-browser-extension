@@ -1,4 +1,4 @@
-import { cn } from 'cn';
+import { clsx } from 'cn/lite';
 
 import type { Verdict } from '@/lib/detection';
 
@@ -33,7 +33,7 @@ export function ScoreRing({ score, verdict, label, busy = false }: ScoreRingProp
         ? { 'aria-hidden': true }
         : { role: 'meter', 'aria-label': label, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': shown })}
     >
-      <svg viewBox="0 0 100 100" aria-hidden="true" className={cn('size-full -rotate-90', busy && 'animate-spin')}>
+      <svg viewBox="0 0 100 100" aria-hidden="true" className={clsx('size-full -rotate-90', busy && 'animate-spin')}>
         <circle cx="50" cy="50" r={RADIUS} fill="none" strokeWidth="10" className="stroke-muted" />
         <circle
           cx="50"
@@ -44,7 +44,7 @@ export function ScoreRing({ score, verdict, label, busy = false }: ScoreRingProp
           strokeLinecap="round"
           strokeDasharray={CIRCUMFERENCE}
           strokeDashoffset={CIRCUMFERENCE * (1 - (busy ? 25 : shown) / 100)}
-          className={cn('transition-[stroke-dashoffset] duration-300', busy ? 'stroke-foreground' : TONE[verdict])}
+          className={clsx('transition-[stroke-dashoffset] duration-300', busy ? 'stroke-foreground' : TONE[verdict])}
         />
       </svg>
       {!busy && (

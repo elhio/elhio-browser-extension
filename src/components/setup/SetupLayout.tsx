@@ -16,8 +16,7 @@ interface SetupLayoutProps {
 }
 
 /**
- * The setup's frame, after the website's log-in and sign-up (web-app, src/components/layout/AuthLayout.tsx),
- * to be kept in step with it: the same left edge, the title at the same height on every page, and the owl
+ * The setup's frame, after the website's log-in and sign-up, to be kept in step with it: the same left edge, the title at the same height on every page, and the owl
  * scene in the right half. The website's logo row is left empty (`pt-14`).
  *
  * On a counted step the content reaches down to the bottom of the page, so its last child (`mt-auto`), the

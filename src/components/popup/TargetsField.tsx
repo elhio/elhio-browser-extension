@@ -1,14 +1,8 @@
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { DetectionCategory, TargetsState } from '@/lib/detection';
-import { t, type MessageKey } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
+import { DETECTION_CATEGORIES as ALL, TARGET_NAME_KEYS as NAMES } from '@/lib/settings/choices';
 import { FieldRow, ROW_TRIGGER } from './FieldRow';
-
-const NAMES: Record<DetectionCategory, MessageKey> = {
-  aiGenerated: 'badge_category_ai',
-  violent: 'badge_category_violent',
-  explicit: 'badge_category_explicit',
-};
-const ALL = Object.keys(NAMES) as DetectionCategory[];
 
 /** The first choice by name and how many more there are, or that it is all of them. */
 function summarize(chosen: DetectionCategory[]): string {

@@ -64,7 +64,7 @@ export function setAction(action: DetectionAction): void {
  * Applies the currently selected CSS classes to a specific DOM element based on global state
  */
 function applyCurrentActionToElement(element: HTMLElement): void {
-  // If the user clicked "Reveal" on this specific image, do not re-apply the action
+  // If the user clicked "Show image" on this specific image, do not re-apply the action
   if (explicitlyRevealed.has(element)) return;
 
   if (currentAction === 'blur') {
@@ -113,7 +113,7 @@ export function revealAfterProcessing(element: HTMLElement): void {
 
 /**
  * Permanently removes the blur or hide effect from a specific flagged image
- * (Intended to be called from the badge menu's "Reveal" button)
+ * (Intended to be called from the menu's "Show image" button)
  */
 export function revealImage(element: HTMLElement): void {
   explicitlyRevealed.add(element);

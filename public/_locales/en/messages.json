@@ -25,18 +25,6 @@
   "login_register_link": {
     "message": "Sign up"
   },
-  "setup_verificator_error_media": {
-    "message": "This space doesn't check images."
-  },
-  "setup_verificator_error_target_ai": {
-    "message": "This space doesn't check for AI generation."
-  },
-  "setup_verificator_error_target_violent": {
-    "message": "This space doesn't check for violence."
-  },
-  "setup_verificator_error_target_explicit": {
-    "message": "This space doesn't check for explicit content."
-  },
   "space_conj_and": {
     "message": " and "
   },

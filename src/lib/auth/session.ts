@@ -82,6 +82,15 @@ export function isSessionTokens(value: unknown): value is SessionTokens {
 }
 
 /**
+ * Whether there is a session: the refresh token decides, since the access token may have run out.
+ *
+ * @param current - The settings to read the session from
+ */
+export function isSignedIn(current: Pick<Settings, 'refreshToken'>): boolean {
+  return !!current.refreshToken;
+}
+
+/**
  * Stores the session the website handed over, leaving every preference untouched.
  *
  * @param tokens - The access token, its lifetime and the refresh token
@@ -238,7 +247,17 @@ export async function getUserId(): Promise<string> {
  */
 export function sessionKey(current: Pick<Settings, 'token' | 'refreshToken'>): string | null {
   if (!current.refreshToken) return null;
-  const subject = current.token ? readClaims(current.token)?.sub : undefined;
+  return tokenOwner(current.token);
+}
+
+/**
+ * Who an access token names, for keying cached responses as `sessionKey` does: its `sub` claim, or
+ * `'signed-in'` when it names nobody.
+ *
+ * @param token - An access token of a session that exists
+ */
+export function tokenOwner(token: string | null): string {
+  const subject = token ? readClaims(token)?.sub : undefined;
   return typeof subject === 'string' && subject ? subject : 'signed-in';
 }
 

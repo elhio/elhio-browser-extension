@@ -14,6 +14,7 @@ import { sessionKey } from '@/lib/auth/session';
 import { t } from '@/lib/i18n';
 import { APP_SYNC_MESSAGE, type AppSyncRequest } from '@/lib/messaging/appSync';
 import { useStored, type Settings } from '@/lib/settings';
+import { ACTION_CHOICES, CHECK_CHOICES, checkOf } from '@/lib/settings/choices';
 import { isSkipped as isSiteSkipped, skipSite, unskipSite } from '@/lib/settings/skippedSites';
 import { getSiteStatus } from '@/lib/status/siteStatus';
 
@@ -88,22 +89,15 @@ function Popup({
         <ChoiceField
           label={t('field_action')}
           value={current.detectionAction}
-          options={[
-            { id: 'mark', label: t('popover_action_mark') },
-            { id: 'blur', label: t('popover_action_blur') },
-            { id: 'hide', label: t('popover_action_hide') },
-          ]}
+          options={ACTION_CHOICES.map(({ id, short }) => ({ id, label: t(short) }))}
           onChange={(detectionAction) => onChange({ detectionAction })}
           testId="popup-handling-summary"
           optionTestId="popup-action"
         />
         <ChoiceField
           label={t('field_detection')}
-          value={current.useDetectorLocalModel ? 'full' : 'quick'}
-          options={[
-            { id: 'full', label: t('popover_check_full') },
-            { id: 'quick', label: t('popover_check_quick') },
-          ]}
+          value={checkOf(current.useDetectorLocalModel)}
+          options={CHECK_CHOICES.map(({ id, short }) => ({ id, label: t(short) }))}
           onChange={(check) => onChange({ useDetectorLocalModel: check === 'full' })}
           testId="popup-check-summary"
           optionTestId="popup-check"

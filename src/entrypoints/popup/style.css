@@ -30,7 +30,7 @@
   /* iPhone Safari shows the toolbar popup as a full-screen sheet (iPadOS uses a macOS-style popover
      and is excluded), so the content-sized desktop layout leaves empty bands on the right and bottom.
      When flagged (see popup/main.tsx), fill the viewport:
-     the body spans full width, the app card stretches to it and to full height, and its footer is
+     the body spans full width, the popup's content stretches to it and to full height, and its footer is
      pushed to the bottom edge. */
   html.ios-popup,
   html.ios-popup body {

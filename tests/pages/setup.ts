@@ -1,9 +1,8 @@
 import type { Page } from "@playwright/test";
 
 /**
- * Thin page object for the onboarding wizard (setup.html). Buttons are located by the
- * `data-testid` hooks added to the wizard/login/card components, so selectors are
- * independent of the display locale.
+ * Thin page object for the onboarding wizard (setup.html). Buttons are located by their
+ * `data-testid`, so selectors don't depend on the display locale.
  */
 export function setupWizard(page: Page, extensionId: string) {
   return {
@@ -18,7 +17,7 @@ export function setupWizard(page: Page, extensionId: string) {
     title: () => page.getByRole("heading", { level: 1 }),
     progress: () => page.getByTestId("setup-progress"),
 
-    // Step 2 — targets (CheckboxCard -> checkbox-<targetId>)
+    // Step 2 — targets (checkbox-<targetId>)
     targetCheckbox: (targetId: "aiGenerated" | "violent" | "explicit") =>
       page.getByTestId(`checkbox-${targetId}`),
 

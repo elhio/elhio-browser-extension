@@ -97,6 +97,5 @@ If you aren't writing code but found a bug or have a feature idea, please open a
 
 * Provide as much detail as possible, including your browser version and OS.
 * If it's a visual bug, include screenshots.
-* If an image was flagged incorrectly, please provide feedback by verifying the result against one of our verification 
-models (offered through API endpoints), clicking `Mark as incorrect` in the drop-down menu, and filling out the 
-pop-up questionnaire.
+* If an image was flagged incorrectly, please give feedback in the extension: click "Look closer" in the menu on the 
+image, then the thumbs-down ("Mark as incorrect"), and fill in the form.

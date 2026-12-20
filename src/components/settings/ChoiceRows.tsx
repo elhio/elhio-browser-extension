@@ -1,6 +1,7 @@
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { SettingsRow } from './SettingsSection';
 
+/** One of the choices, with what it does. */
 export interface Choice<Id extends string> {
   id: Id;
   title: string;

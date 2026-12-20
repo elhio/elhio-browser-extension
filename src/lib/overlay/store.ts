@@ -51,15 +51,25 @@ export interface AnchorRect {
   height: number;
 }
 
+/**
+ * The image the menu is open for.
+ *
+ * @property src - The address every copy of the image shares, which keys its result
+ * @property element - The copy whose ring was clicked: uncovering and covering act on it, not on the
+ *   other copies
+ * @property anchor - Where that copy is visible
+ */
 export interface OpenTarget {
   src: string;
+  element: HTMLImageElement;
   anchor: AnchorRect;
 }
 
 /** The snapshot of extension settings the menu needs to decide its actions. */
 export interface OverlaySettings {
   targets: TargetsState;
-  token: string | null;
+  /** Whether there is a session. The menu needs no more of it, and the tokens stay out of web pages. */
+  signedIn: boolean;
   verificatorSpace: string | null;
   detectionAction: DetectionAction;
 }
@@ -75,7 +85,7 @@ const entries = new Map<string, OverlayEntry>();
 let openTarget: OpenTarget | null = null;
 let settings: OverlaySettings = {
   targets: { aiGenerated: true, violent: true, explicit: true },
-  token: null,
+  signedIn: false,
   verificatorSpace: null,
   detectionAction: 'mark',
 };
@@ -201,8 +211,8 @@ export function clearOverlayState(): void {
 /** Sub-pixel anchor drift that is not worth a re-render. */
 const ANCHOR_EPSILON_PX = 0.5;
 
-export function openMenu(src: string, anchor: AnchorRect): void {
-  openTarget = { src, anchor };
+export function openMenu(src: string, element: HTMLImageElement, anchor: AnchorRect): void {
+  openTarget = { src, element, anchor };
   emit();
 }
 
@@ -211,8 +221,8 @@ export function openMenu(src: string, anchor: AnchorRect): void {
  * every scroll frame, so an unchanged anchor must not `emit()` — that would re-render the menu
  * continuously while the page scrolls past a `position: fixed` image whose rect never moves.
  */
-export function updateAnchor(src: string, anchor: AnchorRect): void {
-  if (openTarget?.src !== src) return;
+export function updateAnchor(element: HTMLImageElement, anchor: AnchorRect): void {
+  if (openTarget?.element !== element) return;
 
   const previous = openTarget.anchor;
   const unchanged =
@@ -222,7 +232,7 @@ export function updateAnchor(src: string, anchor: AnchorRect): void {
     Math.abs(previous.height - anchor.height) < ANCHOR_EPSILON_PX;
   if (unchanged) return;
 
-  openTarget = { src, anchor };
+  openTarget = { ...openTarget, anchor };
   emit();
 }
 

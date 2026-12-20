@@ -54,7 +54,7 @@ const REMEDIES: Partial<Record<VerifyFailure, VerifyRemedy>> = {
   spaceGone: 'spaces',
 };
 
-/** `fetch` rejects with a `TypeError` when no answer came at all. */
+/** No answer came at all: `fetch` rejects with a `TypeError`, or the browser knows it is offline. */
 function isOffline(error: unknown): boolean {
   return error instanceof TypeError || (typeof navigator !== 'undefined' && navigator.onLine === false);
 }

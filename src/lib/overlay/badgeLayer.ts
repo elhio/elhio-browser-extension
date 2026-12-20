@@ -192,7 +192,7 @@ function activateMenu(entry: Entry): void {
   const anchor = currentAnchor(entry);
   if (!anchor) return;
   activated = entry;
-  openMenu(entry.src, anchor);
+  openMenu(entry.src, entry.target, anchor);
 }
 
 /** Puts the keyboard back on the ring that opened the menu, once the menu has closed. */
@@ -271,7 +271,7 @@ export function scheduleReposition(): void {
 function runPass(): boolean {
   if (!layer || entries.size === 0) return false;
 
-  const openSrc = getSnapshot().openTarget?.src ?? null;
+  const openElement = getSnapshot().openTarget?.element ?? null;
   const viewport = viewportRect();
   const memo = new Map<Element, Rect>();
 
@@ -293,7 +293,7 @@ function runPass(): boolean {
     pending.push({
       entry,
       placement: placeRing(imageRect, clipRects),
-      anchor: entry.src === openSrc ? anchorRectFor(imageRect, clipRects) : undefined,
+      anchor: entry.target === openElement ? anchorRectFor(imageRect, clipRects) : undefined,
     });
   }
 
@@ -323,10 +323,10 @@ function runPass(): boolean {
 
   // Keep the open menu on the same visible box the ring uses, so the two can never disagree. An
   // absent anchor means the image scrolled out of view or left the page, which closes the menu.
-  if (openSrc !== null) {
-    const anchor = pending.find((item) => item.entry.src === openSrc)?.anchor ?? null;
+  if (openElement !== null) {
+    const anchor = pending.find((item) => item.entry.target === openElement)?.anchor ?? null;
     if (anchor === null) closeMenu();
-    else updateAnchor(openSrc, anchor);
+    else updateAnchor(openElement, anchor);
   }
 
   return changed;

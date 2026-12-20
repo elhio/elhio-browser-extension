@@ -24,6 +24,10 @@ export function isSubmitReactionRequest(message: unknown): message is SubmitReac
   );
 }
 
+/**
+ * What became of feedback: saved, or why not. `alreadyGiven` means the API already has feedback on this
+ * target (409), which it takes only once.
+ */
 export type SubmitReactionResponse =
   | { success: true }
   | { success: false; error: string; alreadyGiven: boolean };

@@ -1,6 +1,5 @@
 /*
- * The website's design tokens (web-app, src/styles/globals.css): stone carries the interface, peach
- * marks what needs a look, red what was flagged or went wrong. Keep the values in step with it.
+ * The website's design tokens: stone carries the interface, peach marks what needs a look, red what was flagged or went wrong. Keep the values in step with it.
  *
  * Shared by the extension's own pages (`pages.css`) and the menu inside websites (`menu.css`). Dark mode
  * follows the system, also there: a website's own theme says nothing about the menu's. In the menu's

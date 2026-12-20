@@ -43,7 +43,7 @@ export type AppCommand = 'openSetup' | 'openOptions';
  * The extension page that carries out a command.
  *
  * `/options.html` rather than `runtime.openOptionsPage()`: it's what the popup and the badge menu
- * already link to, and Safari's `options_ui` has no `open_in_tab`, so `openOptionsPage()` opens a tab
+ * link to, and Safari's `options_ui` has no `open_in_tab`, so `openOptionsPage()` opens a tab
  * regardless, just less predictably.
  */
 export function appCommandUrl(command: AppCommand): string {

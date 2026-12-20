@@ -12,6 +12,7 @@ import { useAccount, useSpaces } from '@/lib/account/useAccount';
 import { sessionKey } from '@/lib/auth/session';
 import { t } from '@/lib/i18n';
 import type { Settings } from '@/lib/settings';
+import { ACTION_CHOICES, CHECK_CHOICES, checkOf } from '@/lib/settings/choices';
 
 /**
  * The popup's longer version: the same names in the same order, with every choice explained, and the
@@ -67,11 +68,11 @@ export default function SettingsDashboard({
             <ChoiceRows
               label={t('field_action')}
               value={settings.detectionAction}
-              choices={[
-                { id: 'mark', title: t('action_mark_title'), description: t('action_mark_desc') },
-                { id: 'blur', title: t('action_blur_title'), description: t('action_blur_desc') },
-                { id: 'hide', title: t('action_hide_title'), description: t('action_hide_desc') },
-              ]}
+              choices={ACTION_CHOICES.map(({ id, title, description }) => ({
+                id,
+                title: t(title),
+                description: t(description),
+              }))}
               onChange={(detectionAction) => onChange({ detectionAction })}
               testId="settings-action"
             />
@@ -80,11 +81,12 @@ export default function SettingsDashboard({
           <SettingsSection title={t('field_detection')} description={t('settings_detection_desc')}>
             <ChoiceRows
               label={t('field_detection')}
-              value={settings.useDetectorLocalModel ? 'full' : 'quick'}
-              choices={[
-                { id: 'full', title: t('check_full_title'), description: t('check_full_desc') },
-                { id: 'quick', title: t('check_quick_title'), description: t('check_quick_desc') },
-              ]}
+              value={checkOf(settings.useDetectorLocalModel)}
+              choices={CHECK_CHOICES.map(({ id, title, description }) => ({
+                id,
+                title: t(title),
+                description: t(description),
+              }))}
               onChange={(check) => onChange({ useDetectorLocalModel: check === 'full' })}
               testId="settings-check"
             />

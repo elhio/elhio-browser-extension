@@ -1,13 +1,8 @@
 import { Switch } from '@/components/ui/switch';
-import type { DetectionCategory, TargetsState } from '@/lib/detection';
-import { t, type MessageKey } from '@/lib/i18n';
+import type { TargetsState } from '@/lib/detection';
+import { t } from '@/lib/i18n';
+import { TARGET_CHOICES } from '@/lib/settings/choices';
 import { SettingsRow, SettingsSection } from './SettingsSection';
-
-const ROWS: { id: DetectionCategory; label: MessageKey; description: MessageKey }[] = [
-  { id: 'aiGenerated', label: 'target_ai_title', description: 'target_ai_desc' },
-  { id: 'violent', label: 'target_violent_title', description: 'target_violent_desc' },
-  { id: 'explicit', label: 'target_explicit_title', description: 'target_explicit_desc' },
-];
 
 /** What Elhio looks for. Something always has to be left. */
 export function TargetsSection({
@@ -21,10 +16,10 @@ export function TargetsSection({
 
   return (
     <SettingsSection title={t('field_targets')} description={t('settings_targets_desc')}>
-      {ROWS.map(({ id, label, description }) => (
+      {TARGET_CHOICES.map(({ id, title, description }) => (
         <SettingsRow
           key={id}
-          label={t(label)}
+          label={t(title)}
           description={t(description)}
           control={(labelling) => (
             <Switch

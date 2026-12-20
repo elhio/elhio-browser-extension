@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { cn } from 'cn';
+import { clsx } from 'cn/lite';
 import { CheckIcon, CopyIcon } from 'lucide-react';
 
 import { fieldClass } from '@/components/ui/variants';
@@ -78,7 +78,7 @@ export function ShareForm({ predictionId, targetId, existingUrl, onShared, onBac
             readOnly
             value={shareUrl}
             onFocus={(event) => event.target.select()}
-            className={cn(fieldClass, 'h-9 py-0 font-normal')}
+            className={clsx(fieldClass, 'h-9 font-normal dark:bg-input/30')}
           />
         </label>
       ) : (
@@ -88,7 +88,7 @@ export function ShareForm({ predictionId, targetId, existingUrl, onShared, onBac
             value={expiresIn}
             onChange={(event) => setExpiresIn(Number(event.target.value))}
             disabled={creating}
-            className={cn(fieldClass, 'h-9 cursor-pointer py-0 font-normal dark:bg-popover')}
+            className={clsx(fieldClass, 'h-9 cursor-pointer font-normal dark:bg-popover')}
           >
             <option value={1}>{t('menu_share_valid_24h')}</option>
             <option value={3}>{t('menu_share_valid_3d')}</option>

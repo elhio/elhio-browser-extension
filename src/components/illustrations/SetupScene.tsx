@@ -41,8 +41,7 @@ function RoundTree({ x, base, r }: { x: number; base: number; r: number }) {
 }
 
 /**
- * The website's log-in picture (web-app, src/components/illustrations/AuthScene.tsx), kept in step
- * with it, as the setup's: the logo owl peeking in from the bottom-right corner, which
+ * The website's log-in picture, kept in step with it, as the setup's: the logo owl peeking in from the bottom-right corner, which
  * `xMaxYMax slice` keeps at any panel size. Its pupils follow the pointer and the caret
  * (`useGaze`). Decorative; the default export is for `lazy()`.
  *

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { cn } from 'cn';
+import { clsx } from 'cn/lite';
 
 import { fieldClass } from '@/components/ui/variants';
 import { t } from '@/lib/i18n';
@@ -65,7 +65,7 @@ export function FeedbackForm({
           <MenuButton type="submit">{t('menu_action_back')}</MenuButton>
         ) : (
           <>
-            <MenuButton variant="outline" disabled={sending} onClick={() => onSend(null, null)}>
+            <MenuButton variant="outline" disabled={sending} onClick={(event) => event.isTrusted && onSend(null, null)}>
               {t('menu_action_skip')}
             </MenuButton>
             <MenuButton type="submit" busy={sending}>
@@ -83,7 +83,7 @@ export function FeedbackForm({
             value={expected}
             onChange={(event) => setExpected(event.target.value)}
             disabled={sending || alreadyGiven}
-            className={cn(fieldClass, 'h-9 cursor-pointer py-0 font-normal dark:bg-popover')}
+            className={clsx(fieldClass, 'h-9 cursor-pointer font-normal dark:bg-popover')}
           >
             <option value="">{t('menu_feedback_expected_placeholder')}</option>
             {reactionEntries.map(([key, label]) => (
@@ -103,7 +103,7 @@ export function FeedbackForm({
           rows={3}
           maxLength={NOTE_MAX_LENGTH}
           disabled={sending || alreadyGiven}
-          className={cn(fieldClass, 'resize-none font-normal')}
+          className={clsx(fieldClass, 'resize-none py-2 font-normal dark:bg-input/30')}
         />
       </label>
     </MenuForm>

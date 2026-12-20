@@ -6,7 +6,8 @@ import { resolveTargetView } from '@/lib/overlay/targetView';
 import type { OverlayEntry, OverlaySettings } from '@/lib/overlay/store';
 import { ErrorNote } from './ErrorNote';
 import { ScoreRing } from './ScoreRing';
-import { PANEL_ID, TAB_LABEL_KEYS, tabId } from './targetLabels';
+import { TARGET_NAME_KEYS } from '@/lib/settings/choices';
+import { PANEL_ID, tabId } from './targetLabels';
 
 interface TargetPanelProps {
   category: DetectionCategory;
@@ -27,7 +28,7 @@ export function TargetPanel({ category, entry, settings }: TargetPanelProps) {
 /** What a closer check still needs, beside the button that leads there. */
 function missingKey(entry: OverlayEntry, settings: OverlaySettings): MessageKey | null {
   if (entry.verify.state !== 'idle') return null;
-  if (!settings.token) return 'menu_note_login';
+  if (!settings.signedIn) return 'menu_note_login';
   return settings.verificatorSpace ? null : 'menu_note_space';
 }
 
@@ -57,10 +58,9 @@ function Result({ category, entry, settings }: TargetPanelProps) {
   const missing = missingKey(entry, settings);
 
   return (
-    // Announced when a closer check has finished
     <div aria-live="polite" className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
-        <ScoreRing score={view.score} verdict={view.verdict} label={t(TAB_LABEL_KEYS[category])} busy={view.pending} />
+        <ScoreRing score={view.score} verdict={view.verdict} label={t(TARGET_NAME_KEYS[category])} busy={view.pending} />
         <div className="min-w-0 flex-1">
           <p className="type-subheading font-semibold text-balance">
             {view.pending ? t('menu_action_verifying') : view.label}

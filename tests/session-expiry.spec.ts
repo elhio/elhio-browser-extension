@@ -57,7 +57,7 @@ async function stubIdentity(
 /**
  * What the settings page must never show once the API has refused to identify the token: the
  * signed-in menu with every field fallen back to a placeholder — a "?" avatar, the name "User" and a
- * plan nobody is on. That render is the bug these specs exist for.
+ * plan nobody is on.
  */
 async function expectSignedOut(dashboard: ReturnType<typeof settingsDashboard>) {
   await expect(dashboard.logIn()).toBeVisible();
@@ -70,9 +70,8 @@ test.beforeEach(async ({ serviceWorker }) => {
 });
 
 /**
- * The three ways the API refuses a stored token. Only the first produced a 401 and so was the only
- * one the extension ever recovered from; the other two verify perfectly and still name nobody, which
- * is what left the page claiming a session that no longer existed.
+ * Three ways the API refuses a stored token: only the first is a 401; the other two pass the token
+ * and still name nobody. All three must end the session.
  */
 const REJECTED = [
   { label: "an expired or revoked token", status: 401, detail: "Could not validate credentials" },

@@ -3,8 +3,8 @@ import type { BrowserContext, Page, Worker } from "@playwright/test";
 import { test, expect, seedSettings, signedIn, API_ORIGIN, WEBSITE_ORIGIN } from "./fixtures";
 import { serveImagePage, type ImagePage } from "./pages/imagePage";
 
-/** An access token naming a user, which a check needs; nothing verifies it here. */
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+/** An access token naming a user, which a check needs; nothing verifies it here. */
 const TOKEN = [encode({ alg: "HS256" }), encode({ sub: "u1" }), "signature"].join(".");
 
 const json = (status: number, body: unknown) => ({
@@ -345,7 +345,7 @@ test("a result stays open when the form before it was larger", async ({ page, co
   await page.waitForTimeout(500);
   await expect(page.getByText("Closer verdict 4")).toBeVisible();
 
-  // Once it has been at the menu, leaving closes it, as before
+  // Once it has been at the menu, leaving closes it
   await page.mouse.move(x + 100, y + 20);
   // The browser merges moves within one frame
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));

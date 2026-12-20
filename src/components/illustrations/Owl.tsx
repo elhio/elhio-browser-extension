@@ -1,11 +1,10 @@
 /*
- * The logo owl, unchanged: the paths of `docs/brand/owl/elhio-owl-colour.svg` in their own
- * coordinates; the logo's `matrix(0.070312 0 0 0.070312 4.8 4.8)` puts them on the 24-unit grid
- * (tile edge local 259). The body ends in straight cuts at local x 330 and y 420, so a scene keeps
- * both outside its frame or behind the landscape. Rules: docs/ui-conventions.md.
+ * The logo owl, unchanged: the paths of the colour logo's owl in their own coordinates; the logo's
+ * `matrix(0.070312 0 0 0.070312 4.8 4.8)` puts them on the 24-unit grid (tile edge local 259). The body
+ * ends in straight cuts at local x 330 and y 420, so a scene keeps both outside its frame.
  */
 
-/** The logo body's outline from the cheek round the back, head and ear tufts, shared by poses. */
+/** The logo body's outline from the cheek round the back, head and ear tufts. */
 const BODY_OUTLINE =
   "c-1.87-3.05-4.19-6.04-6.12-9.14-1.5-2.37-2.82-4.85-4.2-7.28-0.63-1.11-1.33-2.16-1.96-3.27-3.24-5.77-7.6-14.8-9.94-20.96-1.13-3-2.09-6.04-3.11-9.08-0.36-1.08-0.85-2.12-1.17-3.19-0.98-3.26-1.83-6.57-2.71-9.84-1.02-3.88-1.64-7.85-3.62-11.41-1.81-3.25-5.45-6.2-8.07-8.84-9.81-9.89-19.49-21.59-24.67-34.66-0.98-2.49-3.09-8.02-2.53-10.61 0.25-1.14 1.05-2.27 2.14-2.74 1.04-0.45 2.25-0.34 3.35-0.14 4.66 0.84 9.11 2.58 13.74 3.59 7.64 1.67 23.69 2.34 30.94-0.35 1.13-0.43 2.24-0.89 3.15-1.7 1.14-1 5.84-6.67 7.24-8.28 1.56-1.76 3.21-3.38 4.82-5.09 1.42-1.5 2.76-3.06 4.24-4.53 8.25-8.17 17.51-15.81 27.08-22.44 3.94-2.73 8.15-5.09 12.19-7.66 5.79-3.67 11.5-7.55 17.43-11 6.98-4.09 16.92-8.9 24.42-11.99 4.44-1.83 9.01-3.27 13.6-4.74 2.1-0.67 4.16-1.43 6.28-2.04 2.37-0.66 4.75-1.35 7.12-2.01 1.03-0.28 2.08-0.45 3.11-0.78 0.83-0.27 1.6-0.67 2.29-1.19 6.31-4.86 13.01-20.8 14.92-28.57 0.03-0.11 0.07-0.25 0.1-0.39 0.39-1.62 0.73-3.25 1.02-4.89 0.5-2.9 1.03-9.16 2.7-11.42 0.89-1.22 2.48-1.68 3.93-1.35 2.56 0.62 6.67 4.9 8.48 6.87 9.55 10.31 15.94 24.09 20.62 37.2 1.25 3.52 2.34 8.07 4.5 11.11 2.34 3.32 5.67 5.58 8.72 8.19 2.59 2.2 5.19 4.4 7.71 6.68 0.84 0.76 1.57 1.65 2.37 2.44 2.31 2.22 4.64 4.4 6.86 6.72 4.55 4.77 10.81 12.6 14.61 18.02 0.73 1.04 1.38 2.14 2.11 3.17 1.6 2.29 3.26 4.55 4.76 6.92 1.95 3.09 3.65 6.48 5.6 9.48z"
 const BODY = `M330 234.2V420H129.8L43.95 280.02${BODY_OUTLINE}`

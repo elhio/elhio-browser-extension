@@ -1,12 +1,13 @@
 import { useRef, type KeyboardEvent } from 'react';
-import { cn } from 'cn';
+import { clsx } from 'cn/lite';
 
 import { t } from '@/lib/i18n';
 import type { DetectionCategory, Verdict } from '@/lib/detection';
 import type { OverlayEntry } from '@/lib/overlay/store';
 import { resolveTargetView } from '@/lib/overlay/targetView';
 import { CloseButton } from './CloseButton';
-import { PANEL_ID, TAB_LABEL_KEYS, tabId } from './targetLabels';
+import { TARGET_NAME_KEYS } from '@/lib/settings/choices';
+import { PANEL_ID, tabId } from './targetLabels';
 
 /** The ring's colour for a target that was noticed. */
 const DOT: Record<Exclude<Verdict, 'none'>, string> = {
@@ -66,17 +67,17 @@ export function TargetTabs({ entry, tabs, active, onSelect, onClose }: TargetTab
               aria-controls={PANEL_ID}
               tabIndex={isActive ? 0 : -1}
               onClick={() => onSelect(tab)}
-              className={cn(
+              className={clsx(
                 'relative shrink-0 cursor-pointer rounded-md px-2 py-2 text-sm font-medium whitespace-nowrap transition-colors',
                 isActive
                   ? 'text-foreground after:absolute after:inset-x-2 after:-bottom-1 after:h-0.5 after:bg-foreground'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              {t(TAB_LABEL_KEYS[tab])}
+              {t(TARGET_NAME_KEYS[tab])}
               {noticed && (
                 <>
-                  <span aria-hidden="true" className={cn('absolute top-1.5 right-0.5 size-1.5 rounded-full', DOT[noticed])} />
+                  <span aria-hidden="true" className={clsx('absolute top-1.5 right-0.5 size-1.5 rounded-full', DOT[noticed])} />
                   <span className="sr-only">{view.label}</span>
                 </>
               )}

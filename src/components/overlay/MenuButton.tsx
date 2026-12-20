@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { cn } from 'cn';
+import { clsx } from 'cn/lite';
 import { Loader2Icon } from 'lucide-react';
 
 import { buttonVariants } from '@/components/ui/variants';
@@ -17,7 +17,7 @@ export function MenuButton({ variant = 'default', busy = false, disabled, classN
       type="button"
       disabled={disabled || busy}
       aria-busy={busy || undefined}
-      className={cn(buttonVariants({ variant }), 'cursor-pointer', className)}
+      className={clsx(buttonVariants({ variant }), 'cursor-pointer', className)}
       {...props}
     >
       {busy && <Loader2Icon aria-hidden="true" className="animate-spin" />}

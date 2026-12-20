@@ -26,7 +26,7 @@ export type DetectionAction = 'mark' | 'blur' | 'hide';
  *   extension offers onboarding exactly once instead of reopening a tab every time it starts
  * @property isActive - The master kill-switch. If false, the extension will not scan any pages
  * @property exceptionSites - A list of hostnames (e.g., 'example.com') where the extension is explicitly disabled.
- *   Compare with `isSkipped`, which takes a site with and without `www.` for the same
+ *   Check a host with `isSkipped`, which treats `www.` and the bare host as one site
  */
 export interface Settings {
   token: string | null;

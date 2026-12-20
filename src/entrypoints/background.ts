@@ -28,6 +28,7 @@ import { isSubmitReactionRequest, type SubmitReactionResponse } from '@/lib/mess
 import { isCreateShareRequest, type CreateShareResponse } from '@/lib/messaging/shareMessages';
 import { settings } from '@/lib/settings';
 import { endSession, getUserId, startSession } from '@/lib/auth/session';
+import { websiteOrigin } from '@/lib/website/urls';
 import { isEndSessionRequest, isTokenReceived } from '@/lib/messaging/sessionMessages';
 import {
   getSpaceTargetMeta,
@@ -171,6 +172,21 @@ async function downloadImage(src: string): Promise<Blob> {
   }
 }
 
+/**
+ * Whether a message comes from the website's own page, where the content script relays log-in and
+ * log-out. Every other page is refused, so that no other website can hand over a session or end one.
+ *
+ * @param sender - The message's sender
+ */
+function isFromWebsite(sender: Browser.runtime.MessageSender): boolean {
+  if (!sender.url) return false;
+  try {
+    return new URL(sender.url).origin === websiteOrigin();
+  } catch {
+    return false;
+  }
+}
+
 export default defineBackground({
   persistent: { safari: false },
   main() {
@@ -178,8 +194,12 @@ export default defineBackground({
       if (details.reason === 'install' && !import.meta.env.SAFARI) void openSetupOnce();
     });
 
-    // Firefox switches the icon by itself (`theme_icons`).
-    if (!import.meta.env.FIREFOX) void restoreToolbarIcon();
+    // Firefox switches the icon by itself (`theme_icons`). Listening for the browser's start is what
+    // starts this background then; otherwise the icon would wait for the first page's report.
+    if (!import.meta.env.FIREFOX) {
+      void restoreToolbarIcon();
+      browser.runtime.onStartup.addListener(() => void restoreToolbarIcon());
+    }
 
     if (import.meta.env.SAFARI) {
       // Setup happens in the container app on Safari, so no setup tab opens here; the popup and
@@ -210,8 +230,8 @@ export default defineBackground({
         return checkWithApp().then(() => undefined);
       }
 
-      // PATH 0.5: a page says whether the system is light or dark, for the toolbar icon. Returning the
-      // promise keeps a non-persistent background alive until the icon is set.
+      // PATH 0.5: a page says whether the system is light or dark, for the toolbar icon. Answered through
+      // `respondAsync`, which keeps a non-persistent background alive until the icon is set.
       if (!import.meta.env.FIREFOX && isColorSchemeReport(message)) {
         return respondAsync(showToolbarIcon(message.scheme), sendResponse);
       }
@@ -328,7 +348,7 @@ export default defineBackground({
         return respondAsync(work, sendResponse);
       }
 
-      // PATH 3: open a URL in a new tab (menu "Sign in" / "Choose a space")
+      // PATH 3: open a URL in a new tab (menu "Log in", "Choose a space", "Buy tokens")
       if (isOpenTabRequest(message)) {
         // Only ever open web pages or our own extension pages — never javascript:/data:/file: etc.
         if (isSafeTabUrl(message.url)) {
@@ -358,9 +378,10 @@ export default defineBackground({
 
       // PATH 3.5: the website handed over a session after a login. Stored here rather than in an
       // extension page because the sign-in can start from the in-page badge menu — PATH 3 above
-      // opens the tab and then no extension page is open to hear the result, so it used to be
-      // dropped and the user stayed signed out with the login tab left behind.
+      // opens the tab and then no extension page is open to hear the result. Only the website itself
+      // may hand one over.
       if (isTokenReceived(message)) {
+        if (!isFromWebsite(sender)) return undefined;
         const tabId = sender.tab?.id;
         const work = (async () => {
           // Merged over the current value: this must not disturb `hasCompletedSetup`, `targets` or
@@ -377,6 +398,7 @@ export default defineBackground({
       // PATH 3.6: the website signed out, relayed by the content script. Ended here, where the API
       // can be called with the extension's own origin, rather than in the page.
       if (isEndSessionRequest(message)) {
+        if (!isFromWebsite(sender)) return undefined;
         return endSession().then(() => undefined);
       }
 

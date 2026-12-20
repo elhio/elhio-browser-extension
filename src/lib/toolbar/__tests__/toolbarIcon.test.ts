@@ -41,6 +41,8 @@ describe('the toolbar icon', () => {
   it('comes back after a restart, before any page reports', async () => {
     await (await freshBackground()).showToolbarIcon('dark');
     setIcon.mockClear();
+    // The browser forgets the icon, and the session storage with it
+    await fakeBrowser.storage.session.clear();
 
     await (await freshBackground()).restoreToolbarIcon();
 

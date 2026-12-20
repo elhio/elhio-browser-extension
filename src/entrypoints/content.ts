@@ -25,6 +25,7 @@ import {
   type VerifyImageResponse
 } from '@/lib/messaging/verifyMessages';
 import { isGetTabStatsRequest } from '@/lib/messaging/tabStatsMessages';
+import { respondAsync } from '@/lib/messaging/respondAsync';
 import { APP_SYNC_MESSAGE, createCheckGate, type AppSyncRequest } from '@/lib/messaging/appSync';
 import type { ContentScriptContext } from 'wxt/utils/content-script-context';
 
@@ -50,9 +51,10 @@ import {
 
 import { settings, type Settings } from '@/lib/settings';
 import { isSkipped } from '@/lib/settings/skippedSites';
-import { isSessionTokens } from '@/lib/auth/session';
+import { isSessionTokens, isSignedIn } from '@/lib/auth/session';
 import { relaySession, requestEndSession } from '@/lib/messaging/sessionMessages';
 import { t } from '@/lib/i18n';
+import { websiteOrigin } from '@/lib/website/urls';
 
 /** Max images classified in parallel (bounds concurrent fetch/metadata/C2PA work). */
 const CLASSIFY_CONCURRENCY = 4;
@@ -185,7 +187,7 @@ async function classifyCandidate(
     }
 
     // updateBadges handles a per-image error result (gray ring) itself; the menu decides
-    // whether to offer Verify from the settings snapshot pushed to the store.
+    // whether to offer "Look closer" from the settings snapshot pushed to the store.
     updateBadges([result], elementsBySrc);
     applyAction([result], elementsBySrc);
   } catch (error) {
@@ -207,7 +209,7 @@ async function classifyCandidate(
 function toOverlaySettings(state: Settings): OverlaySettings {
   return {
     targets: state.targets,
-    token: state.token,
+    signedIn: isSignedIn(state),
     verificatorSpace: state.verificatorSpace,
     detectionAction: state.detectionAction,
   };
@@ -250,21 +252,11 @@ async function verifyWithExternalApi(src: string): Promise<VerifyImageResponse> 
  * Decides whether a `postMessage` really came from the main website.
  *
  * Validates the message's own origin, not just the page's hostname, so an unrelated same-window
- * context can't pose as the site and hand us a token — or sign the user out. The port has to match
- * too: without it any `http://localhost:<any-port>` dev server would be trusted in development.
+ * context can't pose as the site and hand us a token — or sign the user out. Only the website itself
+ * counts: its subdomains (other environments, hosted third-party pages) and other ports don't.
  */
 function isWebsiteOrigin(origin: string): boolean {
-  try {
-    const allowed = new URL(import.meta.env.VITE_WEBSITE_URL);
-    const actual = new URL(origin);
-    return (
-      actual.protocol === allowed.protocol &&
-      actual.port === allowed.port &&
-      (actual.hostname === allowed.hostname || actual.hostname.endsWith(`.${allowed.hostname}`))
-    );
-  } catch {
-    return false;
-  }
+  return origin === websiteOrigin();
 }
 
 /**
@@ -299,14 +291,14 @@ function watchForAuthHandoff(): void {
  * Answers the popup's request for this page's scan counts.
  *
  * Only the top frame replies, so the numbers reflect the main page and stay deterministic when the
- * popup's `tabs.sendMessage` fans out to every frame. Returns a promise so the response is delivered
- * across all targets (Chrome MV3 and the MV2 browsers).
+ * popup's `tabs.sendMessage` fans out to every frame. Answers through `respondAsync`, because older
+ * Chrome versions ignore a returned promise.
  */
 function watchForTabStats(): void {
   if (window.top !== window) return;
-  browser.runtime.onMessage.addListener((message) => {
+  browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (!isGetTabStatsRequest(message)) return;
-    return Promise.resolve(getPageStats());
+    return respondAsync(Promise.resolve(getPageStats()), sendResponse);
   });
 }
 
@@ -376,6 +368,9 @@ export default defineContentScript({
 
     const menuUi = await createShadowRootUi(ctx, {
       name: 'elhio-menu',
+      // Closed, so the website can neither read the menu nor press its buttons. The end-to-end tests
+      // need to reach into it, and build with `VITE_OPEN_SHADOW_ROOT`.
+      mode: import.meta.env.VITE_OPEN_SHADOW_ROOT === 'true' ? 'open' : 'closed',
       position: 'inline',
       anchor: 'body',
       css: MENU_HOST_STYLES,

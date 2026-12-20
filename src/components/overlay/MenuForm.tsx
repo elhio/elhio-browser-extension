@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 
 import { CloseButton } from './CloseButton';
 import { ErrorNote } from './ErrorNote';
@@ -17,12 +17,23 @@ interface MenuFormProps {
 
 /** The frame of the menu's forms, built like the website's dialogs. */
 export function MenuForm({ title, description, error, buttons, onSubmit, onClose, children }: MenuFormProps) {
+  // Sending and sharing happen only on the user's own click or Enter. A website's `requestSubmit()`
+  // fires a trusted submit event too, so the click on the submit button is what tells them apart.
+  const userSubmitted = useRef(false);
+
   return (
     <form
       className="flex flex-col gap-4 p-4"
+      onClickCapture={(event) => {
+        if ((event.target as Element).closest('button[type="submit"]')) {
+          userSubmitted.current = event.nativeEvent.isTrusted;
+        }
+      }}
       onSubmit={(event) => {
         event.preventDefault();
-        onSubmit();
+        const trusted = userSubmitted.current;
+        userSubmitted.current = false;
+        if (trusted) onSubmit();
       }}
     >
       <div className="flex items-start gap-2">

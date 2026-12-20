@@ -4,6 +4,7 @@ import { browser } from 'wxt/browser';
 import { GET_TAB_STATS_MESSAGE, type TabStats } from '@/lib/messaging/tabStatsMessages';
 import { websiteHost } from '@/lib/status/siteStatus';
 
+/** The page's counts change while it loads, so the popup asks again this often. */
 const ASK_EVERY_MS = 700;
 /** A busy page may answer late. The popup opens without it rather than staying empty. */
 const FIRST_ANSWER_MS = 200;

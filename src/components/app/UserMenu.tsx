@@ -38,8 +38,7 @@ function LinkItem({ href, ...props }: { href: string } & React.ComponentProps<ty
 }
 
 /**
- * The website's user menu (web-app, src/components/layout/UserMenu.tsx): plan and tokens, the account's
- * pages and the log-out, behind the avatar.
+ * The website's user menu: plan and tokens, the account's pages and the log-out, behind the avatar.
  */
 export function UserMenu({ account }: { account: Account }) {
   const { profile } = account;

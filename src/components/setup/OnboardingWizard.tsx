@@ -4,6 +4,9 @@ import { Button } from '@/components/ui/button';
 import { t } from '@/lib/i18n';
 import { settings, type DetectionAction } from '@/lib/settings';
 import type { TargetsState } from '@/lib/detection';
+import type { KnownSpace } from '@/lib/account/lastAccount';
+import { tokenOwner } from '@/lib/auth/session';
+import { checkSpaceEligibility } from '@/lib/verification/eligibility';
 import { LoginForm } from '@/components/auth/LoginForm';
 import { SetupLayout } from '@/components/setup/SetupLayout';
 import { TargetSelectionStep } from '@/components/setup/TargetSelectionStep';
@@ -31,7 +34,7 @@ export default function OnboardingWizard({ onClose }: OnboardingWizardProps) {
   const [detectionAction, setDetectionAction] = useState<DetectionAction>('mark');
   // Without the model, violent and explicit images are hardly ever found, so the full check is suggested.
   const [useDetectorLocalModel, setUseDetectorLocalModel] = useState(true);
-  const [verificatorSpace, setVerificatorSpace] = useState<string | null>(null);
+  const [verificatorSpace, setVerificatorSpace] = useState<KnownSpace | null>(null);
 
   const hasTarget = targets.aiGenerated || targets.violent || targets.explicit;
   const isAuthenticated = !!token && !hasSkippedAuth;
@@ -77,7 +80,7 @@ export default function OnboardingWizard({ onClose }: OnboardingWizardProps) {
       targets,
       detectionAction,
       useDetectorLocalModel,
-      verificatorSpace: isAuthenticated ? verificatorSpace : null,
+      verificatorSpace: isAuthenticated ? (verificatorSpace?.id ?? null) : null,
       hasCompletedSetup: true,
       hasPromptedSetup: true,
       isActive: true,
@@ -86,8 +89,11 @@ export default function OnboardingWizard({ onClose }: OnboardingWizardProps) {
     goTo('done');
   };
 
+  /** A space chosen before, which the new targets leave unsuitable, is chosen no longer. */
   const toggleTarget = (targetId: keyof TargetsState) => {
-    setTargets((prev) => ({ ...prev, [targetId]: !prev[targetId] }));
+    const next = { ...targets, [targetId]: !targets[targetId] };
+    setTargets(next);
+    if (verificatorSpace && !checkSpaceEligibility(verificatorSpace, next).eligible) setVerificatorSpace(null);
   };
 
   // As on the website, the log-in itself isn't counted, and the bar is full only once the setup is done.
@@ -123,10 +129,10 @@ export default function OnboardingWizard({ onClose }: OnboardingWizardProps) {
             onSelect={setUseDetectorLocalModel}
           />
         )}
-        {step === 'space' && (
+        {step === 'space' && token && (
           <VerificatorSelectionStep
-            token={token}
-            selectedSpace={verificatorSpace}
+            session={tokenOwner(token)}
+            selectedSpace={verificatorSpace?.id ?? null}
             targets={targets}
             onSelect={setVerificatorSpace}
           />

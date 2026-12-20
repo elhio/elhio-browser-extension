@@ -1,17 +1,45 @@
+import type { KnownSpace } from '@/lib/account/lastAccount';
 import type { SpacePublic } from '@/lib/api';
+import type { TargetsState } from '@/lib/detection';
 import { t, type MessageKey } from '@/lib/i18n';
-import type { EligibilityReason } from './eligibility';
+import { checkSpaceEligibility, type EligibilityReason } from './eligibility';
 
-const PROBLEMS: Record<EligibilityReason, MessageKey> = {
-  media: 'settings_verification_error_media',
-  aiGenerated: 'settings_verification_error_target_ai',
-  violent: 'settings_verification_error_target_violent',
-  explicit: 'settings_verification_error_target_explicit',
+/** Why a space doesn't suit the chosen targets: a sentence, and a few words for under its name in a list. */
+const PROBLEMS: Record<EligibilityReason, { sentence: MessageKey; short: MessageKey }> = {
+  media: { sentence: 'settings_verification_error_media', short: 'popover_space_no_images' },
+  aiGenerated: { sentence: 'settings_verification_error_target_ai', short: 'popover_space_no_ai' },
+  violent: { sentence: 'settings_verification_error_target_violent', short: 'popover_space_no_violent' },
+  explicit: { sentence: 'settings_verification_error_target_explicit', short: 'popover_space_no_explicit' },
 };
 
-/** Why a space doesn't suit the chosen targets, in a sentence. */
-export function describeProblem(reason: EligibilityReason): string {
-  return t(PROBLEMS[reason]);
+/**
+ * Why a space doesn't suit the chosen targets.
+ *
+ * @param reason - What it doesn't check
+ * @param short - A few words instead of a sentence
+ */
+export function describeProblem(reason: EligibilityReason, { short = false } = {}): string {
+  return t(PROBLEMS[reason][short ? 'short' : 'sentence']);
+}
+
+/**
+ * What is wrong with the chosen space, if anything: it is gone (deleted, or the user left it), or it
+ * doesn't suit the targets. Either way it stays chosen until the user picks another.
+ *
+ * @param spaces - The user's spaces
+ * @param spaceId - The chosen one, `null` for none
+ * @param targets - The targets the user has switched on
+ */
+export function describeChosenSpace(
+  spaces: readonly KnownSpace[],
+  spaceId: string | null,
+  targets: TargetsState
+): string | undefined {
+  if (!spaceId) return undefined;
+  const chosen = spaces.find(({ id }) => id === spaceId);
+  if (!chosen) return t('verify_error_space_gone');
+  const { reason } = checkSpaceEligibility(chosen, targets);
+  return reason && describeProblem(reason);
 }
 
 /** What a space looks for, in one sentence, or its own description when its targets aren't known. */

@@ -2,25 +2,17 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Skeleton } from '@/components/ui/skeleton';
 import type { KnownSpace } from '@/lib/account/lastAccount';
 import type { TargetsState } from '@/lib/detection';
-import { t, type MessageKey } from '@/lib/i18n';
-import { describeProblem } from '@/lib/verification/describeSpace';
-import { checkSpaceEligibility, type EligibilityReason } from '@/lib/verification/eligibility';
+import { t } from '@/lib/i18n';
+import { describeChosenSpace, describeProblem } from '@/lib/verification/describeSpace';
+import { checkSpaceEligibility } from '@/lib/verification/eligibility';
 import { FieldRow, ROW_TRIGGER } from './FieldRow';
 
 const NONE = 'none';
 
-/** Why a space can't be chosen, under its name. */
-const REASONS: Record<EligibilityReason, MessageKey> = {
-  media: 'popover_space_no_images',
-  aiGenerated: 'popover_space_no_ai',
-  violent: 'popover_space_no_violent',
-  explicit: 'popover_space_no_explicit',
-};
-
 /**
  * The space that closer checks run in. Only for people who are logged in.
  *
- * Another choice of targets can leave the chosen space unsuitable. Then the field says so.
+ * The chosen space may be gone, or another choice of targets may leave it unsuitable. Then the field says so.
  *
  * @property spaces - The user's spaces, absent while they load
  * @property isUnavailable - Whether they couldn't be loaded
@@ -51,10 +43,9 @@ export function SpaceField({
   }
 
   const chosen = spaces.find(({ id }) => id === value);
-  const problem = chosen && checkSpaceEligibility(chosen, targets).reason;
 
   return (
-    <FieldRow label={t('field_space')} note={problem && describeProblem(problem)}>
+    <FieldRow label={t('field_space')} note={describeChosenSpace(spaces, value, targets)}>
       {(labelling) => (
         <Select value={chosen?.id ?? NONE} onValueChange={(next) => next && onChange(next === NONE ? null : next)}>
           <SelectTrigger className={ROW_TRIGGER} data-testid="popup-space-summary" {...labelling}>
@@ -78,7 +69,7 @@ export function SpaceField({
                   >
                     <span className="flex min-w-0 flex-col whitespace-normal">
                       <span>{space.name}</span>
-                      {reason && <span className="text-xs">{t(REASONS[reason])}</span>}
+                      {reason && <span className="text-xs">{describeProblem(reason, { short: true })}</span>}
                     </span>
                   </SelectItem>
                 );

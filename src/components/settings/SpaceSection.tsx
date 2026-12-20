@@ -3,7 +3,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import type { KnownSpace } from '@/lib/account/lastAccount';
 import type { TargetsState } from '@/lib/detection';
 import { t } from '@/lib/i18n';
-import { describeProblem, describeSpace } from '@/lib/verification/describeSpace';
+import { describeChosenSpace, describeProblem, describeSpace } from '@/lib/verification/describeSpace';
 import { checkSpaceEligibility } from '@/lib/verification/eligibility';
 import { ChoiceRows } from './ChoiceRows';
 import { ActionRow, SettingsSection } from './SettingsSection';
@@ -13,8 +13,8 @@ const NONE = 'none';
 /**
  * The space that closer checks run in.
  *
- * Another choice of targets can leave the chosen space unsuitable. Then it stays chosen and says so, as in
- * the popup.
+ * The chosen space may be gone, or another choice of targets may leave it unsuitable. Then it stays chosen
+ * and says so, as in the popup.
  *
  * @property spaces - The user's spaces, absent while they load
  * @property isUnavailable - Whether they couldn't be loaded
@@ -77,12 +77,16 @@ export function SpaceSection({
       return <p className="py-2 type-body">{t('settings_verification_no_workspaces')}</p>;
     }
 
+    const chosen = spaces.find(({ id }) => id === value);
+    // A space that is gone shows as none, which says why
+    const gone = !chosen ? describeChosenSpace(spaces, value, targets) : undefined;
+
     return (
       <ChoiceRows
         label={t('field_space')}
-        value={spaces.find(({ id }) => id === value)?.id ?? NONE}
+        value={chosen?.id ?? NONE}
         choices={[
-          { id: NONE, title: t('space_none'), description: t('settings_space_none_desc') },
+          { id: NONE, title: t('space_none'), description: t('settings_space_none_desc'), problem: gone },
           ...spaces.map((space) => {
             const { reason } = checkSpaceEligibility(space, targets);
             return {
@@ -100,7 +104,6 @@ export function SpaceSection({
   };
 
   return (
-    // The menu on an image links here
     <SettingsSection id="spaces" title={t('field_space')} description={t('settings_space_desc')}>
       {content()}
     </SettingsSection>

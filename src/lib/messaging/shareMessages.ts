@@ -23,6 +23,7 @@ export function isCreateShareRequest(message: unknown): message is CreateShareRe
   );
 }
 
+/** The link that was made, or why none was. */
 export type CreateShareResponse =
   | { success: true; shareUrl: string }
   | { success: false; error: string };

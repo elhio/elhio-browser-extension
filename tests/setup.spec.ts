@@ -44,7 +44,7 @@ test("title and buttons stay in place until the closing page", async ({ page, ex
   await page.setViewportSize({ width: 1440, height: 900 });
   await wizard.goto();
 
-  // Where the website's log-in page has its title (web-app, AuthLayout.tsx).
+  // Where the website's log-in page has its title.
   const place = { x: 168, y: 225 };
   await expect(wizard.loginWebsiteButton()).toBeVisible();
   expect(await wizard.title().boundingBox()).toMatchObject(place);

@@ -25,18 +25,6 @@
   "login_register_link": {
     "message": "Registrieren"
   },
-  "setup_verificator_error_media": {
-    "message": "Dieser Space prüft keine Bilder."
-  },
-  "setup_verificator_error_target_ai": {
-    "message": "Dieser Space prüft nicht auf KI-Generierung."
-  },
-  "setup_verificator_error_target_violent": {
-    "message": "Dieser Space prüft nicht auf Gewalt."
-  },
-  "setup_verificator_error_target_explicit": {
-    "message": "Dieser Space prüft nicht auf explizite Inhalte."
-  },
   "space_conj_and": {
     "message": " und "
   },

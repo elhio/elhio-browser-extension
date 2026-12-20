@@ -193,7 +193,7 @@ test("the account is there at once on the next opening, and gone after logging o
   await expect(menu.tokens()).toContainText(/12\D480\D+50\D000/);
   await expect
     .poll(() => readLastAccount(serviceWorker).then((known) => Object.keys(known ?? {}).sort()))
-    .toEqual(["profile", "session", "spaces", "subscription", "usage"]);
+    .toEqual(["profile", "profileFetchedAt", "session", "spaces", "subscription", "subscriptionFetchedAt", "usage"]);
 
   // From here on the API never answers
   await context.unroute(`${API_ORIGIN}/**`);

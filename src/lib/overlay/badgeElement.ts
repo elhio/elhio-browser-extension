@@ -8,6 +8,7 @@ import type { RingStatus } from './store';
 export interface BadgeRing {
   host: HTMLElement;
   setStatus: (status: RingStatus) => void;
+  /** Puts the keyboard on the ring, as when its menu closes. */
   focus: () => void;
 }
 

@@ -64,7 +64,7 @@ test("logging in via the website handoff stores the token and advances the wizar
     );
   }, TEST_TOKEN);
 
-  // On success the extension closes the login tab and the wizard advances to step 2 (targets).
+  // On success the extension closes the login tab and the wizard advances to the targets.
   await loginTab.waitForEvent("close");
   await expect(wizard.targetCheckbox("aiGenerated")).toBeVisible();
 
@@ -87,10 +87,8 @@ test("logging in via the website handoff stores the token and advances the wizar
 /**
  * The badge-menu path: signed out, onboarding already finished, and no extension page open anywhere.
  *
- * This used to lose the login entirely. `TOKEN_RECEIVED` was only listened for by the options page
- * and the setup wizard, so a sign-in started from the in-page menu — which opens the login tab via
- * the background and leaves no extension page around — was dropped, and the tab stayed open on the
- * dashboard. The background now stores the session and closes the tab.
+ * A sign-in started from the in-page menu leaves no extension page open, so the background has to
+ * store the session and close the tab.
  *
  * Opening the page here rather than letting the extension open it is also what makes the
  * already-authenticated timing case testable at all: the site posts during page load, and a tab
@@ -104,7 +102,7 @@ test("stores the session and closes the tab with no extension page open", async 
     route.fulfill({ contentType: "text/html", body: WEBSITE_STUB_HTML })
   );
 
-  // Past onboarding but signed out — the state the badge menu's "Sign in to verify" is used in.
+  // Past onboarding but signed out — the state the menu's "Log in" is used in.
   await seedSettings(serviceWorker, {
     hasCompletedSetup: true,
     hasPromptedSetup: true,

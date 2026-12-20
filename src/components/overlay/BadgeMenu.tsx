@@ -7,15 +7,14 @@ import { focusActivatedRing } from '@/lib/overlay/badgeLayer';
 import { loadMenuFont } from '@/lib/overlay/menuFont';
 import { resolveTargetView } from '@/lib/overlay/targetView';
 import { submitReaction, type SubmitReactionResponse } from '@/lib/messaging/reactionMessages';
+import { DETECTION_CATEGORIES, TARGET_NAME_KEYS } from '@/lib/settings/choices';
 import { useMenuSnapshot } from './useMenuSnapshot';
 import { TargetTabs } from './TargetTabs';
-import { TAB_LABEL_KEYS } from './targetLabels';
 import { TargetPanel } from './TargetPanel';
 import { MenuFooter } from './MenuFooter';
 import { FeedbackForm, type FeedbackStatus } from './FeedbackForm';
 import { ShareForm } from './ShareForm';
 
-const CATEGORY_ORDER: DetectionCategory[] = ['aiGenerated', 'violent', 'explicit'];
 const MENU_WIDTH = 320;
 /** The menu's distance to the window's edges. */
 const EDGE_PX = 8;
@@ -91,7 +90,7 @@ export function BadgeMenu() {
   const [feedback, setFeedback] = useState<FeedbackStatus>({ state: 'editing' });
   const [shareCtx, setShareCtx] = useState<ShareContext | null>(null);
 
-  const tabs = CATEGORY_ORDER.filter((category) => settings.targets[category]);
+  const tabs = DETECTION_CATEGORIES.filter((category) => settings.targets[category]);
   const src = openTarget?.src ?? null;
   const verifying = entry?.verify.state === 'pending';
 
@@ -109,7 +108,6 @@ export function BadgeMenu() {
   const verifyData = entry?.verify.state === 'done' ? entry.verify.data : undefined;
   const activeItem = verifyData?.results.find((item) => item.category === activeTab);
   const canFeedback = Boolean(verifyData && activeItem);
-  // A form being filled in keeps the menu open
   const locked = verifying || mode !== 'result';
 
   /** Back from a form. The thumb that was given is marked there. */
@@ -127,7 +125,7 @@ export function BadgeMenu() {
       src,
       isPositive,
       targetId: activeItem.targetId,
-      targetLabel: t(TAB_LABEL_KEYS[activeTab]),
+      targetLabel: t(TARGET_NAME_KEYS[activeTab]),
       reactions: activeItem.reactions ?? {},
       predictionId: verifyData.predictionId,
     });
@@ -220,7 +218,9 @@ export function BadgeMenu() {
       }
     };
 
+    // Only the user closes the menu: a website's made-up events would drop a form being filled in
     const onMove = (event: MouseEvent) => {
+      if (!event.isTrusted) return;
       if (locked) {
         clearTimer();
         return;
@@ -241,7 +241,7 @@ export function BadgeMenu() {
     };
 
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeMenu();
+      if (event.isTrusted && event.key === 'Escape') closeMenu();
     };
 
     document.addEventListener('mousemove', onMove);
@@ -293,6 +293,7 @@ export function BadgeMenu() {
           <TargetPanel category={activeTab} entry={entry} settings={settings} />
           <MenuFooter
             entry={entry}
+            element={openTarget.element}
             settings={settings}
             canFeedback={canFeedback}
             feedbackGiven={activeItem ? entry.verify.feedback?.[activeItem.targetId] : undefined}
