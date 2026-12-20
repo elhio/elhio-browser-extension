@@ -119,6 +119,7 @@ export default defineConfig({
           ? "script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'self';"
           : "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';",
     },
+    web_accessible_resources: [{ resources: ['fonts/inter.woff2'], matches: ['*://*/*'] }],
     host_permissions: ['<all_urls>'],
   })
 });

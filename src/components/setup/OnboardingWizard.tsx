@@ -1,5 +1,8 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { t } from '@/lib/i18n';
 import { settings, type DetectionAction } from '@/lib/settings';
 import type { TargetsState } from '@/lib/detection';
@@ -9,13 +12,18 @@ import { ActionSelectionStep } from '@/components/setup/ActionSelectionStep';
 import { DetectorSelectionStep } from '@/components/setup/DetectorSelectionStep';
 import { VerificatorSelectionStep } from '@/components/setup/VerificatorSelectionStep';
 import { SummaryStep } from '@/components/setup/SummaryStep';
-import Background from '@/assets/images/background.webp';
+
+/** The owl scene, fetched only where it shows. */
+const SetupScene = lazy(() => import('@/components/illustrations/SetupScene'));
+
+const STEPS = 6;
 
 interface OnboardingWizardProps {
   onComplete: () => void;
 }
 
 export default function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
+  const isWide = useMediaQuery('(min-width: 64rem)');
   const [step, setStep] = useState(1);
   const [token, setToken] = useState<string | null>(null);
   const [hasSkippedAuth, setHasSkippedAuth] = useState(false);
@@ -63,21 +71,17 @@ export default function OnboardingWizard({ onComplete }: OnboardingWizardProps) 
   };
 
   return (
-    <div className="flex min-h-screen w-full flex-col md:flex-row font-sans text-gray-800 bg-white dark:bg-[#111111]">
-      {/* LEFT SIDE: The Wizard Form */}
-      <div className="relative flex flex-1 items-center justify-center p-6 sm:p-10 md:p-12">
-        <div className="absolute left-0 top-0 h-1 w-full bg-gray-100">
-          <div
-            className="h-full bg-teal-500 transition-all duration-300 ease-in-out"
-            style={{ width: `${((step - 1) / 5) * 100}%` }}
-          />
-        </div>
-        <div className="flex w-full max-w-105 flex-col">
-          <div className="w-full">
+    <div className="grid min-h-svh lg:grid-cols-2">
+      <div className="relative flex items-center justify-center px-6 py-12">
+        <Progress
+          value={((step - 1) / (STEPS - 1)) * 100}
+          aria-label={t('page_title_setup')}
+          className="absolute inset-x-0 top-0 *:data-[slot=progress-track]:rounded-none"
+        />
+        <div className="flex w-full max-w-sm flex-col gap-8">
             {/* Step 1: Authentication Form */}
             {step === 1 && (
-              <div className="animate-in fade-in slide-in-from-right-2 duration-300">
-                <LoginForm
+              <LoginForm
                   onSuccess={(returnedToken) => {
                     setToken(returnedToken);
                     setHasSkippedAuth(false);
@@ -88,7 +92,6 @@ export default function OnboardingWizard({ onComplete }: OnboardingWizardProps) 
                     handleNext();
                   }}
                 />
-              </div>
             )}
             {/* Step 2: Target Selection */}
             {step === 2 && (
@@ -129,60 +132,34 @@ export default function OnboardingWizard({ onComplete }: OnboardingWizardProps) 
                 verificatorSpace={verificatorSpace}
               />
             )}
-          </div>
-          {/* Navigation Buttons */}
           {step > 1 && (
-            <div className="mt-8 flex w-full items-center justify-between shrink-0">
-              <button
-                onClick={handleBack}
-                data-testid="wizard-back"
-                className="px-6 py-2.5 bg-white dark:bg-[#1a1a1a] border border-gray-300 text-gray-700 font-medium rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-200 dark:focus:ring-transparent dark:focus:ring-offset-transparent transition-colors text-sm"
-              >
+            <div className="flex items-center justify-between">
+              <Button variant="outline" onClick={handleBack} data-testid="wizard-back">
                 {t('setup_wizard_btn_back')}
-              </button>
-              {step < 6 ? (
-                step === 5 ? (
-                  <button
-                    onClick={handleNext}
-                    data-testid="wizard-next"
-                    className="px-8 py-3 bg-teal-600 text-white font-medium rounded-md hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 dark:focus:ring-transparent dark:focus:ring-offset-transparent transition-colors text-sm shadow-sm"
-                  >
-                    {/* Dynamically switch text based on whether a space is selected */}
-                    {verificatorSpace ? t('setup_wizard_btn_next') : t('setup_wizard_btn_skip')}
-                  </button>
-                ) : (
-                  <div className={`relative group inline-flex ${step === 2 && !isStep2Valid ? 'cursor-not-allowed' : ''}`}>
-                    <button
-                      onClick={handleNext}
-                      data-testid="wizard-next"
-                      disabled={step === 2 && !isStep2Valid}
-                      className={`px-8 py-3 font-medium rounded-md transition-colors text-sm shadow-sm ${
-                        step === 2 && !isStep2Valid
-                          ? 'bg-teal-600/50 text-white/90 pointer-events-none' 
-                          : 'bg-teal-600 text-white hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 dark:focus:ring-transparent dark:focus:ring-offset-transparent'
-                      }`}
-                    >
-                      {t('setup_wizard_btn_next')}
-                    </button>
-                  </div>
-                )
+              </Button>
+              {step < STEPS ? (
+                <Button onClick={handleNext} disabled={step === 2 && !isStep2Valid} data-testid="wizard-next">
+                  {/* Choosing a space is optional, and the button says so */}
+                  {t(step === 5 && !verificatorSpace ? 'setup_wizard_btn_skip' : 'setup_wizard_btn_next')}
+                </Button>
               ) : (
-                <button
-                  onClick={handleFinish}
-                  data-testid="wizard-finish"
-                  className="px-8 py-3 bg-teal-600 text-white font-medium rounded-md hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 dark:focus:ring-transparent dark:focus:ring-offset-transparent transition-colors text-sm shadow-sm"
-                >
+                <Button onClick={handleFinish} data-testid="wizard-finish">
                   {t('setup_wizard_btn_finish')}
-                </button>
+                </Button>
               )}
             </div>
           )}
         </div>
       </div>
-      <div
-        className="hidden md:block flex-1 sticky top-0 h-screen bg-gray-50 bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: `url(${Background})` }}
-      />
+      <div className="relative hidden bg-scene-sky lg:block">
+        <div className="sticky top-0 h-svh overflow-hidden">
+          {isWide && (
+            <Suspense>
+              <SetupScene />
+            </Suspense>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

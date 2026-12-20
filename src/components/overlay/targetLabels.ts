@@ -7,3 +7,8 @@ export const TAB_LABEL_KEYS: Record<DetectionCategory, MessageKey> = {
   violent: 'badge_category_violent',
   explicit: 'badge_category_explicit',
 };
+
+/** The one panel the tabs switch between. */
+export const PANEL_ID = 'elhio-panel';
+
+export const tabId = (category: DetectionCategory): string => `elhio-tab-${category}`;

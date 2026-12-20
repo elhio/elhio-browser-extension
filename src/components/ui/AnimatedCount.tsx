@@ -20,8 +20,10 @@ export function AnimatedCount({ value }: { value: number }) {
     const to = value;
     if (from === to) return;
 
-    // Scale the duration a little with the distance, capped so large jumps stay snappy.
-    const duration = Math.min(600, 150 + Math.abs(to - from) * 80);
+    // Scale the duration a little with the distance, capped so large jumps stay snappy. Whoever asked
+    // the system for less movement gets the new number at once.
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const duration = still ? 1 : Math.min(600, 150 + Math.abs(to - from) * 80);
     const start = performance.now();
 
     const tick = (now: number) => {

@@ -1,7 +1,8 @@
 import { browser } from 'wxt/browser';
 
-import SettingsSection from '@/components/ui/SettingsSection';
-import SettingsRow from '@/components/ui/SettingsRow';
+import { SettingsRow, SettingsSection } from './SettingsSection';
+import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { t } from '@/lib/i18n';
 import { useSetting } from '@/lib/settings';
 
@@ -9,8 +10,6 @@ export function GeneralSettingsCard() {
   const [isActive, setIsActive] = useSetting('isActive');
 
   const version = `v${browser.runtime.getManifest().version}`;
-
-  const handleToggleStatus = () => setIsActive(!isActive);
 
   const handleUpdateCheck = async () => {
     const installed = browser.runtime.getManifest().version;
@@ -60,46 +59,26 @@ export function GeneralSettingsCard() {
 
   return (
     <SettingsSection title={t('settings_general_title')}>
-      {/* Status Row */}
       <SettingsRow
         label={t('settings_general_status')}
-        value={
-          <div className="flex flex-row-reverse justify-end sm:flex-row sm:justify-start items-center gap-3">
-            <button
-              onClick={handleToggleStatus}
-              data-testid="settings-status-toggle"
-              className={`px-2 py-0.5 text-xs font-semibold rounded-md border shadow-sm transition-colors focus:outline-none ${
-                isActive
-                  ? 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200'
-                  : 'bg-teal-600 text-white border-teal-700 hover:bg-teal-700'
-              }`}
-            >
-              {isActive ? t('settings_general_deactivate') : t('settings_general_activate')}
-            </button>
-            <span>
-              {isActive ? t('settings_general_active') : t('settings_general_inactive')}
-            </span>
-          </div>
-        }
-        stackOnMobile={true}
+        description={t(isActive ? 'settings_general_active' : 'settings_general_inactive')}
+        control={(labelling) => (
+          <Switch
+            {...labelling}
+            checked={isActive}
+            onCheckedChange={setIsActive}
+            data-testid="settings-status-toggle"
+          />
+        )}
       />
-      {/* Version Row */}
       <SettingsRow
         label={t('settings_general_version')}
-        value={
-          <div className="flex flex-row-reverse justify-end sm:flex-row sm:justify-start items-center gap-3">
-            <button
-              onClick={handleUpdateCheck}
-              className="px-2 py-0.5 text-xs font-semibold rounded-md border shadow-sm transition-colors focus:outline-none bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200"
-            >
-              {t('settings_general_update')}
-            </button>
-            <span>
-              {version}
-            </span>
-          </div>
-        }
-        stackOnMobile={true}
+        description={version}
+        control={() => (
+          <Button variant="outline" size="sm" onClick={handleUpdateCheck}>
+            {t('settings_general_update')}
+          </Button>
+        )}
       />
     </SettingsSection>
   );

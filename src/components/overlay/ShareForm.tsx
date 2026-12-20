@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { LuX } from 'react-icons/lu';
+import { cn } from 'cn';
+import { CheckIcon, CopyIcon, Loader2Icon } from 'lucide-react';
 
+import { buttonVariants, fieldClass } from '@/components/ui/variants';
 import { t } from '@/lib/i18n';
 import { requestShare } from '@/lib/messaging/shareMessages';
-
-const FIELD_CLASS =
-  'w-full rounded-md border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-900 focus:border-teal-500 focus:outline-none dark:border-gray-700 dark:bg-[#1a1a1a] dark:text-gray-100';
+import { CloseButton } from './CloseButton';
+import { ErrorNote } from './ErrorNote';
 
 interface ShareFormProps {
   predictionId: string;
@@ -47,67 +48,57 @@ export function ShareForm({ predictionId, targetId, existingUrl, onShared, onClo
     }
   };
 
-  const primaryLabel = shareUrl
-    ? copied
-      ? t('menu_action_copied')
-      : t('menu_action_copy')
-    : t('menu_action_create');
+  const busy = creating && !shareUrl;
 
   return (
-    <>
-      <div className="flex justify-end px-2 pt-2">
-        <button
-          type="button"
-          aria-label={t('menu_close')}
-          onClick={onClose}
-          className="cursor-pointer px-1 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
-        >
-          <LuX size={16} />
-        </button>
+    <form
+      className="flex flex-col gap-4 p-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void (shareUrl ? handleCopy() : handleCreate());
+      }}
+    >
+      <div className="flex items-start gap-2">
+        <div className="flex flex-1 flex-col gap-1">
+          <h2 className="type-subheading font-semibold">{t('menu_share_title')}</h2>
+          <p className="type-caption text-muted-foreground">{t('menu_share_prompt')}</p>
+        </div>
+        <CloseButton onClick={onClose} className="-mt-1.5 -mr-1.5" />
       </div>
 
-      <div className="px-4 pb-4 pt-1">
-        <p className="text-sm font-bold text-gray-900 dark:text-gray-100">{t('menu_share_title')}</p>
-        <p className="mt-2 text-xs leading-relaxed text-gray-600 dark:text-gray-400">
-          {shareUrl ? t('menu_share_ready_prompt') : t('menu_share_prompt')}
-        </p>
-
-        {shareUrl ? (
+      {shareUrl ? (
+        <label className="flex flex-col gap-1.5 text-sm font-medium">
+          {t('menu_share_ready_prompt')}
           <input
             readOnly
             value={shareUrl}
             onFocus={(event) => event.target.select()}
-            className={`mt-3 ${FIELD_CLASS}`}
+            className={cn(fieldClass, 'h-9 py-0 font-normal')}
           />
-        ) : (
-          <label className="mt-4 block text-xs font-medium text-gray-700 dark:text-gray-300">
-            {t('menu_share_valid_label')}
-            <select
-              value={expiresIn}
-              onChange={(event) => setExpiresIn(Number(event.target.value))}
-              disabled={creating}
-              className={`mt-1 cursor-pointer disabled:cursor-not-allowed ${FIELD_CLASS}`}
-            >
-              <option value={1}>{t('menu_share_valid_24h')}</option>
-              <option value={3}>{t('menu_share_valid_3d')}</option>
-              <option value={7}>{t('menu_share_valid_7d')}</option>
-            </select>
-          </label>
-        )}
+        </label>
+      ) : (
+        <label className="flex flex-col gap-1.5 text-sm font-medium">
+          {t('menu_share_valid_label')}
+          <select
+            value={expiresIn}
+            onChange={(event) => setExpiresIn(Number(event.target.value))}
+            disabled={creating}
+            className={cn(fieldClass, 'h-9 cursor-pointer py-0 font-normal dark:bg-popover')}
+          >
+            <option value={1}>{t('menu_share_valid_24h')}</option>
+            <option value={3}>{t('menu_share_valid_3d')}</option>
+            <option value={7}>{t('menu_share_valid_7d')}</option>
+          </select>
+        </label>
+      )}
 
-        {error && <p role="alert" className="mt-2 text-xs text-red-600 dark:text-red-400">⚠ {error}</p>}
-      </div>
+      {error && <ErrorNote>{error}</ErrorNote>}
 
-      <div className="border-t border-gray-200 p-3 dark:border-gray-700">
-        <button
-          type="button"
-          onClick={shareUrl ? handleCopy : handleCreate}
-          disabled={creating && !shareUrl}
-          className="w-full cursor-pointer rounded-md bg-teal-600 px-4 py-2 text-sm font-medium text-white transition-colors enabled:hover:bg-teal-700 focus:outline-none disabled:cursor-not-allowed disabled:opacity-70"
-        >
-          {primaryLabel}
-        </button>
-      </div>
-    </>
+      <button type="submit" disabled={busy} aria-busy={busy} className={cn(buttonVariants(), 'cursor-pointer')}>
+        {busy && <Loader2Icon aria-hidden="true" className="animate-spin" />}
+        {shareUrl && (copied ? <CheckIcon aria-hidden="true" /> : <CopyIcon aria-hidden="true" />)}
+        {t(shareUrl ? (copied ? 'menu_action_copied' : 'menu_action_copy') : 'menu_action_create')}
+      </button>
+    </form>
   );
 }

@@ -184,10 +184,20 @@ function removeRing(entry: Entry): void {
   entry.placement = undefined;
 }
 
+/** The image whose ring opened the menu last. */
+let activated: Entry | undefined;
+
 /** Opens the menu for a clicked ring, anchored to the image's currently visible box. */
 function activateMenu(entry: Entry): void {
   const anchor = currentAnchor(entry);
-  if (anchor) openMenu(entry.src, anchor);
+  if (!anchor) return;
+  activated = entry;
+  openMenu(entry.src, anchor);
+}
+
+/** Puts the keyboard back on the ring that opened the menu, once the menu has closed. */
+export function focusActivatedRing(): void {
+  activated?.ring?.focus();
 }
 
 function currentAnchor(entry: Entry): Rect | null {

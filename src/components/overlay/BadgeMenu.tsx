@@ -1,9 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { browser } from 'wxt/browser';
+import { cn } from 'cn';
 
+import { buttonVariants } from '@/components/ui/variants';
 import { t, type MessageKey } from '@/lib/i18n';
 import type { DetectionCategory } from '@/lib/detection';
 import { closeMenu, recordFeedback, recordShare, type OverlayEntry } from '@/lib/overlay/store';
+import { focusActivatedRing } from '@/lib/overlay/badgeLayer';
+import { loadMenuFont } from '@/lib/overlay/menuFont';
 import { resolveTargetView } from '@/lib/overlay/targetView';
 import { openTab } from '@/lib/messaging/openTab';
 import { submitReaction, type SubmitReactionResponse } from '@/lib/messaging/reactionMessages';
@@ -15,6 +19,7 @@ import { TargetPanel } from './TargetPanel';
 import { MenuFooter } from './MenuFooter';
 import { FeedbackForm } from './FeedbackForm';
 import { isFeedbackSettled, type FeedbackStatus } from './feedbackStatus';
+import { ErrorNote } from './ErrorNote';
 import { ShareForm } from './ShareForm';
 
 const CATEGORY_ORDER: DetectionCategory[] = ['aiGenerated', 'violent', 'explicit'];
@@ -72,7 +77,7 @@ function pickDefaultTab(tabs: DetectionCategory[], entry: OverlayEntry | null): 
   let best: { category: DetectionCategory; score: number } | null = null;
   for (const category of tabs) {
     const view = resolveTargetView(category, entry);
-    if (view.isAlert && (!best || view.score > best.score)) {
+    if (view.verdict === 'strong' && (!best || view.score > best.score)) {
       best = { category, score: view.score };
     }
   }
@@ -180,6 +185,17 @@ export function BadgeMenu() {
     setPos({ top, left });
   }, [openTarget?.anchor]);
 
+  // The keyboard moves into the menu when it opens, and back to the ring when it closes
+  useEffect(() => {
+    if (!src) return;
+    void loadMenuFont();
+    menuRef.current?.focus({ preventScroll: true });
+    return () => {
+      // Elsewhere only if the user has moved on to the page meanwhile
+      if (document.activeElement === document.body) focusActivatedRing();
+    };
+  }, [src]);
+
   // Proximity auto-close (suspended while verifying or in a form) + Escape.
   useEffect(() => {
     if (!openTarget) return;
@@ -200,20 +216,11 @@ export function BadgeMenu() {
       const menu = menuRef.current;
       if (!menu) return;
 
-      // Measure the card and (when open) its dropdown, which is absolutely positioned below
-      // the card and thus outside its bounding box. querySelector works across the shadow
-      // boundary; `event.target` does not (it retargets to the shadow host).
-      const rects = [menu.getBoundingClientRect()];
-      const dropdown = menu.querySelector('[data-menu-dropdown]');
-      if (dropdown) rects.push(dropdown.getBoundingClientRect());
+      const rect = menu.getBoundingClientRect();
+      const dx = Math.max(rect.left - event.clientX, 0, event.clientX - rect.right);
+      const dy = Math.max(rect.top - event.clientY, 0, event.clientY - rect.bottom);
 
-      const near = rects.some((rect) => {
-        const dx = Math.max(rect.left - event.clientX, 0, event.clientX - rect.right);
-        const dy = Math.max(rect.top - event.clientY, 0, event.clientY - rect.bottom);
-        return Math.hypot(dx, dy) <= PROXIMITY_PX;
-      });
-
-      if (near) {
+      if (Math.hypot(dx, dy) <= PROXIMITY_PX) {
         clearTimer();
       } else if (!timer) {
         timer = setTimeout(closeMenu, CLOSE_GRACE_MS);
@@ -238,8 +245,11 @@ export function BadgeMenu() {
   return (
     <div
       ref={menuRef}
+      role="dialog"
+      aria-label={t('popover_title')}
+      tabIndex={-1}
       style={{ top: pos.top, left: pos.left, width: MENU_WIDTH }}
-      className="fixed z-[2147483647] rounded-lg border border-gray-200 bg-white text-gray-900 shadow-2xl dark:border-gray-700 dark:bg-[#111111] dark:text-gray-100"
+      className="fixed z-[2147483647] rounded-xl bg-popover font-sans text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/10 outline-none"
     >
       {mode === 'feedback' && feedbackCtx ? (
         <FeedbackForm
@@ -263,22 +273,19 @@ export function BadgeMenu() {
           <TargetTabs tabs={tabs} active={activeTab} onSelect={setActive} onClose={closeMenu} />
           <TargetPanel category={activeTab} entry={entry} />
           {entry.verify.state === 'error' && (
-            <div className="flex items-center justify-between gap-3 border-t border-gray-200 px-4 py-2 dark:border-gray-700">
-              <p role="alert" className="text-xs text-red-600 dark:text-red-400">
-                ⚠ {entry.verify.error || t('badge_error_verify')}
-              </p>
+            <div className="flex items-center gap-3 px-4 pb-4">
+              <ErrorNote>{entry.verify.error || t('badge_error_verify')}</ErrorNote>
               {remedy && (
                 <button
                   type="button"
                   onClick={() => openTab(browser.runtime.getURL(`/options.html#${remedy}`))}
-                  className="shrink-0 cursor-pointer rounded-md border border-gray-300 px-2 py-1 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-100 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+                  className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'cursor-pointer')}
                 >
                   {t(REMEDY_LABEL_KEYS[remedy])}
                 </button>
               )}
             </div>
           )}
-          <div className="border-t border-gray-200 p-3 dark:border-gray-700">
             <MenuFooter
               entry={entry}
               settings={settings}
@@ -287,7 +294,6 @@ export function BadgeMenu() {
               onFeedback={startFeedback}
               onShare={startShare}
             />
-          </div>
         </>
       )}
     </div>

@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
-import { RadioCard } from '@/components/ui/RadioCard';
+import { ChoiceCard } from '@/components/ui/ChoiceCard';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Spinner } from '@/components/ui/spinner';
 import { t, type MessageKey } from '@/lib/i18n';
 import { fetchUserProfile, fetchUserSpaces } from '@/lib/api';
 import type { TargetsState } from '@/lib/detection';
@@ -10,6 +12,7 @@ import {
   formatSpaceDescription,
   type EligibilityReason,
 } from '@/lib/verification/eligibility';
+import { SetupStep } from './SetupStep';
 
 const REASON_KEYS: Record<EligibilityReason, MessageKey> = {
   media: 'setup_verificator_error_media',
@@ -73,43 +76,35 @@ export function VerificatorSelectionStep({
   }, [selectedSpace, spaces, targets, onSelect]);
 
   return (
-    <div className="animate-in fade-in slide-in-from-right-2 duration-300">
-      <div className={`transition-all duration-300 ${!isAuthenticated ? 'pointer-events-none opacity-40 grayscale' : ''}`}>
-        <h2 className="mb-2 text-2xl font-extrabold tracking-tight text-gray-900">
-          {t('setup_verificator_heading')}
-        </h2>
-        <p className="mb-6 text-sm text-gray-500">
-          {t('setup_verificator_subheading')}
+    <SetupStep title={t('setup_verificator_heading')} description={t('setup_verificator_subheading')}>
+      {isLoading ? (
+        <Spinner className="size-6 self-center text-muted-foreground" />
+      ) : spaces.length > 0 ? (
+        <RadioGroup
+          aria-label={t('setup_verificator_heading')}
+          value={selectedSpace ?? ''}
+          onValueChange={(value) => onSelect(String(value))}
+          className="gap-2.5"
+        >
+          {spaces.map((space) => {
+            const { eligible, reason } = checkSpaceEligibility(space, targets);
+
+            return (
+              <ChoiceCard
+                key={space.id}
+                title={space.name}
+                description={formatSpaceDescription(space, descriptionLabels)}
+                reason={reason ? t(REASON_KEYS[reason]) : undefined}
+                control={<RadioGroupItem value={space.id} disabled={!eligible} data-testid={`radio-${space.id}`} />}
+              />
+            );
+          })}
+        </RadioGroup>
+      ) : (
+        <p className="type-body text-muted-foreground">
+          {t(isAuthenticated ? 'setup_verificator_no_workspaces' : 'settings_verification_login_required')}
         </p>
-
-        <div className="flex flex-col gap-3">
-          {isLoading ? (
-            <div className="flex justify-center py-8">
-              <div className="h-6 w-6 animate-spin rounded-full border-2 border-gray-300 border-t-teal-600" />
-            </div>
-          ) : spaces.length > 0 ? (
-            spaces.map((space) => {
-              const { eligible, reason } = checkSpaceEligibility(space, targets);
-
-              return (
-                <RadioCard
-                  key={space.id}
-                  id={space.id}
-                  name="advancedSpace"
-                  title={space.name}
-                  description={formatSpaceDescription(space, descriptionLabels)}
-                  checked={selectedSpace === space.id}
-                  disabled={!eligible}
-                  disabledReason={reason ? t(REASON_KEYS[reason]) : undefined}
-                  onChange={onSelect}
-                />
-              );
-            })
-          ) : isAuthenticated ? (
-            <p className="text-sm text-gray-500">{t('setup_verificator_no_workspaces')}</p>
-          ) : null}
-        </div>
-      </div>
-    </div>
+      )}
+    </SetupStep>
   );
 }

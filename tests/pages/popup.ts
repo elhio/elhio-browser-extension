@@ -10,7 +10,7 @@ export function popup(page: Page, extensionId: string) {
 
     openHandling: () => page.getByTestId("popup-handling-summary").click(),
     selectAction: (action: "mark" | "blur" | "hide") =>
-      page.getByTestId(`popup-action-${action}`).check(),
+      page.getByTestId(`popup-action-${action}`).click(),
 
     openSettings: () => page.getByTestId("popup-open-settings").click(),
   };

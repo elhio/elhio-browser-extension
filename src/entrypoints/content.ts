@@ -2,7 +2,7 @@ import { browser } from 'wxt/browser';
 import { createElement } from 'react';
 import ReactDOM from 'react-dom/client';
 
-import '@/assets/tailwind.css';
+import '@/assets/menu.css';
 import { BadgeMenu } from '@/components/overlay/BadgeMenu';
 import {
   byHttpSource,

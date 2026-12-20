@@ -13,28 +13,16 @@ export default function SettingsDashboard() {
   useScrollToCard();
 
   return (
-    <div className="mx-auto max-w-3xl p-6 md:p-10 font-sans">
-      {/* Header Section */}
-      <header className="mb-8 flex justify-between gap-4 pb-4">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-gray-900">
-            {t('settings_dashboard_title')}
-          </h1>
-          <p className="mt-2 text-sm text-gray-500">
-            {t('settings_dashboard_description')}
-          </p>
+    <div className="mx-auto flex max-w-2xl flex-col gap-10 px-6 py-10">
+      <header className="flex items-center justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h1 className="type-title">{t('settings_dashboard_title')}</h1>
+          <p className="type-body text-muted-foreground">{t('settings_dashboard_description')}</p>
         </div>
-        <div className="shrink-0 py-1">
-          <img
-            src="/icons/128.png"
-            alt={t('settings_dashboard_logo_alt')}
-            className="h-full max-h-12 w-auto object-contain"
-          />
-        </div>
+        <img src="/icons/128.png" alt="" className="size-12 shrink-0" />
       </header>
 
-      {/* Main Settings Content */}
-      <main className="flex flex-col gap-6">
+      <main className="flex flex-col gap-8">
         <GeneralSettingsCard />
         <TargetsSettingsCard />
         <ActionSettingsCard />

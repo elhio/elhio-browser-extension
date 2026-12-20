@@ -2,11 +2,18 @@ import type { ClassifyImageResult } from '@/lib/messaging/classifyMessages';
 import type { TabStats } from '@/lib/messaging/tabStatsMessages';
 import type { VerifyImageData, VerifyImageResponse } from '@/lib/messaging/verifyMessages';
 import type { VerifyRemedy } from '@/lib/verification/errors';
-import type { TargetsState } from '@/lib/detection';
+import type { TargetsState, Verdict } from '@/lib/detection';
 import type { DetectionAction } from '@/lib/settings';
 
 /** Visual status of a per-image badge ring (also drives the menu's loading/error chrome). */
-export type RingStatus = 'processing' | 'idle' | 'alert' | 'error';
+export type RingStatus = 'processing' | 'idle' | 'notice' | 'alert' | 'error';
+
+/** How a finished check shows on the ring. Only `alert` counts as flagged. */
+export const VERDICT_STATUS = {
+  none: 'idle',
+  possible: 'notice',
+  strong: 'alert',
+} as const satisfies Record<Verdict, RingStatus>;
 
 type SuccessResult = Extract<ClassifyImageResult, { status: 'success' }>;
 
@@ -125,12 +132,13 @@ export function markProcessing(src: string, element: HTMLImageElement): void {
   emit();
 }
 
-export function setResult(src: string, element: HTMLImageElement, result: SuccessResult, isAlert: boolean): void {
+export function setResult(src: string, element: HTMLImageElement, result: SuccessResult): OverlayEntry {
   const entry = ensureEntry(src, element);
-  entry.status = isAlert ? 'alert' : 'idle';
+  entry.status = 'idle';
   entry.result = result;
   entry.errorMessage = undefined;
   emit();
+  return entry;
 }
 
 export function setErrorState(src: string, element: HTMLImageElement, message: string): void {
@@ -140,11 +148,11 @@ export function setErrorState(src: string, element: HTMLImageElement, message: s
   emit();
 }
 
-/** Sets whether an image counts as flagged, once a closer result has the say. */
-export function setFlagged(src: string, flagged: boolean): void {
+/** Sets what a finished check made of an image. */
+export function setVerdict(src: string, verdict: Verdict): void {
   const entry = entries.get(src);
   if (!entry) return;
-  entry.status = flagged ? 'alert' : 'idle';
+  entry.status = VERDICT_STATUS[verdict];
   entry.errorMessage = undefined;
   emit();
 }
@@ -164,7 +172,7 @@ export function setVerifyTransport(fn: (src: string) => Promise<VerifyImageRespo
 
 /**
  * Per-page scan counts for the popup footer: `checked` is images that finished a successful scan
- * (`idle` or `alert`), `flagged` is the detected subset (`alert`). In-flight (`processing`) and failed
+ * (`idle`, `notice` or `alert`), `flagged` is the detected subset (`alert`). In-flight (`processing`) and failed
  * (`error`) images are excluded, so `flagged <= checked`.
  */
 export function getPageStats(): TabStats {
@@ -174,7 +182,7 @@ export function getPageStats(): TabStats {
     if (entry.status === 'alert') {
       checked++;
       flagged++;
-    } else if (entry.status === 'idle') {
+    } else if (entry.status === 'idle' || entry.status === 'notice') {
       checked++;
     }
   }

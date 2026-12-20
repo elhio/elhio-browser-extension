@@ -10,11 +10,11 @@ import {
   recordFeedback,
   recordShare,
   runVerify,
-  setFlagged,
   setResult,
+  setVerdict,
   setVerifyTransport,
 } from '../store';
-import { isEntryFlagged } from '../targetView';
+import { entryVerdict } from '../targetView';
 
 vi.mock('@/lib/i18n', () => ({ t: (key: string) => key }));
 
@@ -53,48 +53,49 @@ describe('a closer result', () => {
   });
 
   it('clears an image the first check flagged', async () => {
-    setResult('a', el, firstCheck({ aiGenerated: 95 }), true);
-    expect(isEntryFlagged(getEntry('a')!, ALL)).toBe(true);
+    setResult('a', el, firstCheck({ aiGenerated: 95 }));
+    expect(entryVerdict(getEntry('a')!, ALL)).toBe('strong');
 
     await closerCheck([item('aiGenerated', 4)]);
-    expect(isEntryFlagged(getEntry('a')!, ALL)).toBe(false);
+    expect(entryVerdict(getEntry('a')!, ALL)).not.toBe('strong');
   });
 
   it('flags an image the first check let through', async () => {
-    setResult('a', el, firstCheck({ aiGenerated: 5 }), false);
+    setResult('a', el, firstCheck({ aiGenerated: 5 }));
     await closerCheck([item('aiGenerated', 96)]);
-    expect(isEntryFlagged(getEntry('a')!, ALL)).toBe(true);
+    expect(entryVerdict(getEntry('a')!, ALL)).toBe('strong');
   });
 
   it('leaves targets it doesn’t cover to the first check', async () => {
-    setResult('a', el, firstCheck({ aiGenerated: 95, violent: 90 }), true);
+    setResult('a', el, firstCheck({ aiGenerated: 95, violent: 90 }));
     await closerCheck([item('aiGenerated', 4)]);
-    expect(isEntryFlagged(getEntry('a')!, ALL)).toBe(true);
+    expect(entryVerdict(getEntry('a')!, ALL)).toBe('strong');
   });
 
   it('doesn’t flag for a target the user switched off', async () => {
-    setResult('a', el, firstCheck({}), false);
+    setResult('a', el, firstCheck({}));
     await closerCheck([item('violent', 99)]);
-    expect(isEntryFlagged(getEntry('a')!, { ...ALL, violent: false })).toBe(false);
+    expect(entryVerdict(getEntry('a')!, { ...ALL, violent: false })).not.toBe('strong');
   });
 
   it('counts in the popup once applied', async () => {
-    setResult('a', el, firstCheck({ aiGenerated: 95 }), true);
+    setResult('a', el, firstCheck({ aiGenerated: 95 }));
+    setVerdict('a', 'strong');
     expect(getPageStats()).toEqual({ checked: 1, flagged: 1 });
-    setFlagged('a', false);
+    setVerdict('a', 'none');
     expect(getPageStats()).toEqual({ checked: 1, flagged: 0 });
   });
 
   it('survives another copy of the image being checked on the device', async () => {
-    setResult('a', el, firstCheck({ aiGenerated: 95 }), true);
+    setResult('a', el, firstCheck({ aiGenerated: 95 }));
     await closerCheck([item('aiGenerated', 4)]);
     markProcessing('a', el);
-    setResult('a', el, firstCheck({ aiGenerated: 95 }), true);
-    expect(isEntryFlagged(getEntry('a')!, ALL)).toBe(false);
+    setResult('a', el, firstCheck({ aiGenerated: 95 }));
+    expect(entryVerdict(getEntry('a')!, ALL)).not.toBe('strong');
   });
 
   it('remembers feedback and links per target until the next check', async () => {
-    setResult('a', el, firstCheck({}), false);
+    setResult('a', el, firstCheck({}));
     await closerCheck([item('aiGenerated', 4)]);
     recordFeedback('a', 't1', false);
     recordShare('a', 't2', 'http://link');

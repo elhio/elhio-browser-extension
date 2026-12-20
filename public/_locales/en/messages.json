@@ -71,7 +71,7 @@
     "message": "Hide"
   },
   "setup_action_hide_desc": {
-    "message": "Hides the image behind a black box."
+    "message": "Removes the image from view and leaves its place empty."
   },
   "setup_detector_heading": {
     "message": "Checks on your device"
@@ -266,26 +266,17 @@
   "settings_action_mark_desc": {
     "message": "Adds a small marker to the image."
   },
-  "settings_action_mark_aria": {
-    "message": "Mark"
-  },
   "settings_action_blur_label": {
     "message": "Blur"
   },
   "settings_action_blur_desc": {
     "message": "Covers the image with a blur."
   },
-  "settings_action_blur_aria": {
-    "message": "Blur"
-  },
   "settings_action_hide_label": {
     "message": "Hide"
   },
   "settings_action_hide_desc": {
-    "message": "Hides the image behind a black box."
-  },
-  "settings_action_hide_aria": {
-    "message": "Hide"
+    "message": "Removes the image from view and leaves its place empty."
   },
   "settings_detection_title": {
     "message": "Checks on your device"
@@ -296,17 +287,11 @@
   "settings_detection_metadata_desc": {
     "message": "Reads the data attached to an image. Always on."
   },
-  "settings_detection_metadata_aria": {
-    "message": "Metadata (always on)"
-  },
   "settings_detection_lens_label": {
     "message": "Lens Mobile"
   },
   "settings_detection_lens_desc": {
     "message": "A detection model on your device. More accurate, but uses more energy."
-  },
-  "settings_detection_lens_aria": {
-    "message": "Lens Mobile"
   },
   "settings_exception_title": {
     "message": "Sites Elhio skips"
@@ -322,12 +307,6 @@
   },
   "settings_general_status": {
     "message": "Status"
-  },
-  "settings_general_deactivate": {
-    "message": "Turn off"
-  },
-  "settings_general_activate": {
-    "message": "Turn on"
   },
   "settings_general_active": {
     "message": "Elhio is on"
@@ -371,26 +350,17 @@
   "settings_targets_ai_desc": {
     "message": "Images created or changed with generative AI."
   },
-  "settings_targets_ai_aria": {
-    "message": "AI-generated"
-  },
   "settings_targets_violent_label": {
     "message": "Violent"
   },
   "settings_targets_violent_desc": {
     "message": "Graphic, violent or gory images."
   },
-  "settings_targets_violent_aria": {
-    "message": "Violent"
-  },
   "settings_targets_explicit_label": {
     "message": "Explicit"
   },
   "settings_targets_explicit_desc": {
     "message": "Adult, obscene or pornographic images."
-  },
-  "settings_targets_explicit_aria": {
-    "message": "Explicit"
   },
   "settings_verification_title": {
     "message": "Closer check by Elhio"
@@ -434,23 +404,8 @@
   "settings_verification_error_target_explicit": {
     "message": "This space doesn't check for explicit content."
   },
-  "settings_verification_select_aria": {
-    "message": "Select"
-  },
   "popover_title": {
     "message": "Elhio"
-  },
-  "popover_status_label": {
-    "message": "Status"
-  },
-  "popover_status_loading": {
-    "message": "Loading..."
-  },
-  "popover_status_active": {
-    "message": "Elhio is on"
-  },
-  "popover_status_disabled": {
-    "message": "Elhio is off"
   },
   "popover_targets_label": {
     "message": "What Elhio looks for"
@@ -493,9 +448,6 @@
   },
   "popover_settings": {
     "message": "Settings"
-  },
-  "popover_footer_stats": {
-    "message": "Elhio checked {checked} images on this page and flagged {flagged}"
   },
   "popover_detection_lens": {
     "message": "Lens Mobile"
@@ -552,12 +504,8 @@
   "menu_action_signin": { "message": "Log in to look closer" },
   "menu_action_choose_space": { "message": "Choose a space" },
   "menu_close": { "message": "Close" },
-  "menu_scroll_left": { "message": "Scroll targets left" },
-  "menu_scroll_right": { "message": "Scroll targets right" },
-  "menu_more_actions": { "message": "More actions" },
   "menu_action_mark_correct": { "message": "Mark as correct" },
   "menu_action_mark_incorrect": { "message": "Mark as incorrect" },
-  "menu_action_share": { "message": "Share" },
   "menu_feedback_thanks": { "message": "Thanks, feedback sent" },
   "menu_feedback_prompt_correct": { "message": "Tell us why you think the result for “{target}” is right. Your feedback helps us improve." },
   "menu_feedback_prompt_incorrect": { "message": "Tell us why you think the result for “{target}” is wrong. Your feedback helps us improve." },
@@ -582,7 +530,6 @@
   "open_in_app_setup_here": { "message": "Set up here instead" },
   "page_title_settings": { "message": "Elhio settings" },
   "page_title_setup": { "message": "Set up Elhio" },
-  "badge_ring_label": { "message": "Elhio: show the result" },
   "menu_feedback_title_correct": { "message": "What was right?" },
   "menu_feedback_title_incorrect": { "message": "What was wrong?" },
   "verify_error_out_of_tokens": { "message": "You're out of tokens for this billing cycle. Buy a token bundle to keep going." },
@@ -598,5 +545,13 @@
   "menu_feedback_error_given": { "message": "You already gave feedback on this result." },
   "menu_action_skip": { "message": "Skip" },
   "menu_feedback_expected_placeholder": { "message": "Choose a result" },
-  "menu_feedback_thanks_no_media": { "message": "Thanks, feedback sent. The media had already been deleted, so only your feedback was saved." }
+  "menu_feedback_thanks_no_media": { "message": "Thanks, feedback sent. The media had already been deleted, so only your feedback was saved." },
+  "badge_ring_processing": { "message": "Elhio is checking this image" },
+  "badge_ring_none": { "message": "Elhio: nothing noticed" },
+  "badge_ring_possible": { "message": "Elhio: possible signs" },
+  "badge_ring_strong": { "message": "Elhio: strong signs" },
+  "popover_on": { "message": "On" },
+  "popover_off": { "message": "Off" },
+  "popover_checked": { "message": "images checked" },
+  "popover_flagged": { "message": "flagged" }
 }

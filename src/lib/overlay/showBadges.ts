@@ -1,9 +1,9 @@
 import type { ClassifyImageResult } from '@/lib/messaging/classifyMessages';
 import type { ImageCandidate } from '@/lib/images';
-import { isImageFlagged } from '@/lib/detection';
 import { t } from '@/lib/i18n';
 import { attachBadge } from './attachBadge';
-import { markProcessing, setResult, setErrorState } from './store';
+import { getSnapshot, markProcessing, setErrorState, setResult, setVerdict, VERDICT_STATUS } from './store';
+import { entryVerdict } from './targetView';
 
 /** Marks a single image's ring + menu state as failed (transport/timeout errors). */
 export function showBadgeError(src: string, element: HTMLImageElement, message: string): void {
@@ -46,9 +46,10 @@ export function updateBadges(
         continue;
       }
 
-      const isAlert = isImageFlagged(result.categories);
-      badge.setStatus(isAlert ? 'alert' : 'idle');
-      setResult(result.src, element, result, isAlert);
+      const entry = setResult(result.src, element, result);
+      const verdict = entryVerdict(entry, getSnapshot().settings.targets);
+      setVerdict(result.src, verdict);
+      badge.setStatus(VERDICT_STATUS[verdict]);
     }
   }
 }

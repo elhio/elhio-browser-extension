@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import { t } from '@/lib/i18n';
 import Owl from '@/assets/owl.svg?react';
-import { Button } from '@/components/ui/Button';
+import { Button } from '@/components/ui/button';
 
 interface OpenInAppProps {
   /** The app's link for this page (`APP_SETTINGS_URL` or `APP_SETUP_URL`). */
@@ -27,31 +27,22 @@ export function OpenInApp({ url, page, children }: OpenInAppProps) {
   if (stayHere) return <>{children}</>;
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-6 dark:bg-[#0c0a09]">
-      <div className="flex w-full max-w-sm flex-col gap-8">
-        <div className="self-center w-[clamp(4rem,10vh,8rem)]">
-          <Owl aria-hidden="true" className="h-auto w-full" />
-        </div>
-        <div className="flex flex-col items-center gap-3">
-          <h1 className="text-center text-2xl font-bold text-gray-900 dark:text-gray-100">
-            {t('open_in_app_title')}
-          </h1>
-          <p className="text-center text-sm text-gray-500" data-testid="open-in-app-body">
+    <div className="flex min-h-svh items-center justify-center px-6">
+      <div className="flex w-full max-w-sm flex-col items-center gap-8 text-center">
+        <Owl aria-hidden="true" className="size-16" />
+        <div className="flex flex-col gap-2">
+          <h1 className="type-title">{t('open_in_app_title')}</h1>
+          <p className="type-body text-muted-foreground" data-testid="open-in-app-body">
             {t(page === 'settings' ? 'open_in_app_settings_body' : 'open_in_app_setup_body')}
           </p>
         </div>
-        <div className="flex flex-col gap-4">
-          <Button type="button" onClick={() => (window.location.href = url)} data-testid="open-in-app">
+        <div className="flex w-full flex-col items-center gap-4">
+          <Button className="w-full" onClick={() => (window.location.href = url)} data-testid="open-in-app">
             {t('open_in_app_button')}
           </Button>
-          <button
-            type="button"
-            onClick={() => setStayHere(true)}
-            data-testid="open-in-app-stay"
-            className="text-center text-xs font-medium text-teal-600 hover:text-teal-700 focus:underline focus:outline-none"
-          >
+          <Button variant="link" onClick={() => setStayHere(true)} data-testid="open-in-app-stay">
             {t(page === 'settings' ? 'open_in_app_settings_here' : 'open_in_app_setup_here')}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

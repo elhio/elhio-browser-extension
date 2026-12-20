@@ -1,14 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { browser } from 'wxt/browser';
-import { LuListPlus, LuSettings } from 'react-icons/lu';
+import { ListPlusIcon, SettingsIcon } from 'lucide-react';
 
 import Owl from '@/assets/owl.svg?react';
-import { settings, type DetectionAction } from '@/lib/settings';
+import { settings, type DetectionAction, type Settings } from '@/lib/settings';
 import { t } from '@/lib/i18n';
-import type { TargetsState } from '@/lib/detection';
+import type { DetectionCategory, TargetsState } from '@/lib/detection';
 import { GET_TAB_STATS_MESSAGE, type TabStats } from '@/lib/messaging/tabStatsMessages';
 import { APP_SYNC_MESSAGE, type AppSyncRequest } from '@/lib/messaging/appSync';
 import { AnimatedCount } from '@/components/ui/AnimatedCount';
+import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 
 function App() {
   const [isActive, setIsActive] = useState<boolean | null>(null);
@@ -17,12 +27,8 @@ function App() {
   const [useDetectorLocalModel, setUseDetectorLocalModel] = useState(false);
   const [exceptionSites, setExceptionSites] = useState<string[]>([]);
 
-  const [isTargetsOpen, setIsTargetsOpen] = useState(false);
-  const [isHandlingOpen, setIsHandlingOpen] = useState(false);
-  const [isDetectionOpen, setIsDetectionOpen] = useState(false);
   const [currentHost, setCurrentHost] = useState<string | null>(null);
   const [stats, setStats] = useState<TabStats | null>(null);
-  const [version] = useState(() => browser.runtime.getManifest().version);
   const [setupComplete, setSetupComplete] = useState<boolean | null>(null);
 
   // On Safari, take a change made in the container app before showing the settings; the watcher
@@ -116,269 +122,211 @@ function App() {
     };
   }, [setupComplete]);
 
-  const handleToggleStatus = async () => {
-    if (isActive === null) return;
-    const next = !isActive;
+  const update = async (change: Partial<Settings>) => {
+    await settings.setValue({ ...(await settings.getValue()), ...change });
+  };
+
+  const handleToggleStatus = (next: boolean) => {
     setIsActive(next);
-    const current = await settings.getValue();
-    await settings.setValue({ ...current, isActive: next });
+    void update({ isActive: next });
   };
 
-  const handleToggleTarget = async (targetId: keyof TargetsState) => {
-    const nextTargets = { ...targets, [targetId]: !targets[targetId] };
-    setTargets(nextTargets);
-    const current = await settings.getValue();
-    await settings.setValue({ ...current, targets: nextTargets });
+  const handleSetTargets = (chosen: DetectionCategory[]) => {
+    // Something has to be left to look for
+    if (chosen.length === 0) return;
+    const next: TargetsState = {
+      aiGenerated: chosen.includes('aiGenerated'),
+      violent: chosen.includes('violent'),
+      explicit: chosen.includes('explicit'),
+    };
+    setTargets(next);
+    void update({ targets: next });
   };
 
-  const handleSetAction = async (action: DetectionAction) => {
+  const handleSetAction = (action: DetectionAction) => {
     setDetectionAction(action);
-    setIsHandlingOpen(false);
-    const current = await settings.getValue();
-    await settings.setValue({ ...current, detectionAction: action });
+    void update({ detectionAction: action });
   };
 
-  const handleToggleLocalModel = async (useLocal: boolean) => {
-    setUseDetectorLocalModel(useLocal);
-    const current = await settings.getValue();
-    await settings.setValue({ ...current, useDetectorLocalModel: useLocal });
+  const handleSetDetectors = (chosen: string[]) => {
+    const next = chosen.includes('lens');
+    setUseDetectorLocalModel(next);
+    void update({ useDetectorLocalModel: next });
   };
 
-  const handleAddHost = async () => {
+  const handleAddHost = () => {
     if (!currentHost || exceptionSites.includes(currentHost)) return;
-    const nextSites = [...exceptionSites, currentHost];
-    setExceptionSites(nextSites);
-    const current = await settings.getValue();
-    await settings.setValue({ ...current, exceptionSites: nextSites });
+    const next = [...exceptionSites, currentHost];
+    setExceptionSites(next);
+    void update({ exceptionSites: next });
   };
 
-  const targetOptions: { id: keyof TargetsState; label: string }[] = [
+  const targetOptions: { id: DetectionCategory; label: string }[] = [
     { id: 'aiGenerated', label: t('popover_target_ai') },
     { id: 'violent', label: t('popover_target_violent') },
-    { id: 'explicit', label: t('popover_target_nsfw') }
+    { id: 'explicit', label: t('popover_target_nsfw') },
   ];
-
-  const handlingOptions: { id: DetectionAction; label: string }[] = [
+  const actionOptions: { id: DetectionAction; label: string }[] = [
     { id: 'mark', label: t('settings_action_mark_label') },
     { id: 'blur', label: t('popover_handling_blur') },
-    { id: 'hide', label: t('popover_handling_hide') }
+    { id: 'hide', label: t('popover_handling_hide') },
+  ];
+  const detectorOptions = [
+    { id: 'metadata', label: t('popover_detection_metadata') },
+    { id: 'lens', label: t('popover_detection_lens') },
   ];
 
-  const detectionOptions = [
-    { id: 'metadata', label: t('popover_detection_metadata'), desc: '' },
-    { id: 'lens', label: t('popover_detection_lens'), desc: t('popover_detection_lens_desc') }
-  ] as const;
-
-  // Helper for Targets Summary text
-  const getTargetSummary = () => {
-    const [first, ...rest] = targetOptions.filter(tObj => targets[tObj.id]);
+  /** The first choice by name, and how many more there are. */
+  const summarize = (options: { id: string; label: string }[], chosen: string[]) => {
+    const [first, ...rest] = options.filter(({ id }) => chosen.includes(id));
     if (!first) return t('popover_targets_none');
-    return rest.length > 0
-      ? `${first.label} +${rest.length} ${t('popover_more')}`
-      : first.label;
+    return rest.length > 0 ? `${first.label} +${rest.length} ${t('popover_more')}` : first.label;
   };
-
-  // Render the localized stats sentence with each number as its own animated node. Splitting the
-  // template (rather than substituting) keeps word order translator-controlled — German places the
-  // numbers differently — while letting {checked}/{flagged} roll independently.
-  const renderStatsNote = (s: TabStats) =>
-    t('popover_footer_stats')
-      .split(/(\{checked\}|\{flagged\})/)
-      .map((part, i) => {
-        if (part === '{checked}') return <AnimatedCount key={i} value={s.checked} />;
-        if (part === '{flagged}') return <AnimatedCount key={i} value={s.flagged} />;
-        return <span key={i}>{part}</span>;
-      });
-
-  const currentHostWhitelisted = currentHost !== null && exceptionSites.includes(currentHost);
-  const currentHandlingLabel = handlingOptions.find(h => h.id === detectionAction)?.label || detectionAction;
-  const activeTargetCount = Object.values(targets).filter(Boolean).length;
 
   // While setup status is unknown, or when it's incomplete (we're redirecting to the wizard and about to
   // close), render nothing so the full popup UI never flashes.
   if (setupComplete !== true) return null;
 
+  const currentHostSkipped = currentHost !== null && exceptionSites.includes(currentHost);
+
   return (
-    <div className="w-90 p-6 bg-white dark:bg-[#111111] text-gray-800 font-sans shadow-lg">
-
-      {/* Header Section */}
-      <div className="flex flex-col items-center mb-6">
-        <Owl aria-hidden="true" className="w-16 h-16 mb-3" />
-        <h1 className="text-3xl font-extrabold tracking-tight text-gray-900 leading-none mb-1">{t('popover_title')}</h1>
-        <span className="text-xs text-gray-400 mt-1 font-mono">v{version}</span>
-      </div>
-
-      {/* 1. Status Toggle */}
-      <div className="mb-2">
-        <div className="mb-1">
-          <label className="text-xs font-bold text-gray-800 uppercase tracking-wider">{t('popover_status_label')}</label>
-        </div>
-        <button
-          type="button"
-          data-testid="popup-status-toggle"
-          onClick={handleToggleStatus}
-          disabled={isActive === null}
-          className={`w-full flex justify-between items-center p-2 bg-gray-50 border rounded-md text-sm text-gray-700 hover:bg-gray-100 transition-colors focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed ${
-            isActive ? 'border-teal-500' : 'border-gray-200'
-          }`}
-        >
-          <span className="font-medium text-sm text-gray-700">
-            {isActive === null ? t('popover_status_loading') : isActive ? t('popover_status_active') : t('popover_status_disabled')}
+    <div className="w-90">
+      <header className="flex items-center gap-2.5 p-4">
+        <Owl aria-hidden="true" className="size-8" />
+        <div className="flex flex-1 flex-col">
+          <h1 id="popup-title" className="type-subheading">
+            {t('popover_title')}
+          </h1>
+          <span id="popup-status" className="type-caption text-muted-foreground">
+            {isActive !== null && t(isActive ? 'popover_on' : 'popover_off')}
           </span>
-          <div className="flex items-center gap-2">
-            <span className={`w-2 h-2 rounded-full transition-colors ${isActive ? 'bg-teal-500' : 'bg-gray-400'}`} />
-          </div>
-        </button>
-      </div>
-
-      {/* 2. Targets Dropdown */}
-      <div className="mb-2">
-        <div className="mb-1">
-          <label className="text-xs font-bold text-gray-800 uppercase tracking-wider">{t('popover_targets_label')}</label>
         </div>
-        <details className="relative" onToggle={(e) => setIsTargetsOpen((e.target as HTMLDetailsElement).open)}>
-          <summary className="list-none cursor-pointer flex justify-between items-center p-2 bg-gray-50 border border-gray-200 rounded-md text-sm text-gray-700 hover:bg-gray-100 transition-colors">
-            <span>{getTargetSummary()}</span>
-            <span className="text-gray-400 text-xs">{isTargetsOpen ? '▲' : '▼'}</span>
-          </summary>
-          <div className="absolute w-full mt-1 bg-white dark:bg-[#1a1a1a] border border-gray-200 rounded-md shadow-lg z-10 p-2">
-            {targetOptions.map(target => (
-              <label key={target.id} className="flex items-center gap-2 p-1 cursor-pointer hover:bg-gray-50 rounded">
-                <input
-                  type="checkbox"
-                  checked={targets[target.id]}
-                  disabled={activeTargetCount === 1 && targets[target.id]} // Prevent unchecking the last option
-                  onChange={() => handleToggleTarget(target.id)}
-                  className="accent-teal-500"
-                />
-                <span className="text-sm text-gray-700">{target.label}</span>
-              </label>
-            ))}
-          </div>
-        </details>
-      </div>
+        <Switch
+          checked={isActive ?? false}
+          disabled={isActive === null}
+          onCheckedChange={handleToggleStatus}
+          aria-labelledby="popup-title"
+          data-testid="popup-status-toggle"
+        />
+      </header>
 
-      {/* 3. Handling (Action) Dropdown */}
-      <div className="mb-2">
-        <div className="mb-1">
-          <label className="text-xs font-bold text-gray-800 uppercase tracking-wider">{t('popover_handling_label')}</label>
-        </div>
-        <details className="relative" open={isHandlingOpen}>
-          <summary
-            data-testid="popup-handling-summary"
-            className="list-none cursor-pointer flex justify-between items-center p-2 bg-gray-50 border border-gray-200 rounded-md text-sm text-gray-700 hover:bg-gray-100 transition-colors"
-            onClick={(e) => {
-              e.preventDefault();
-              setIsHandlingOpen(!isHandlingOpen);
-            }}
-          >
-            <span>{currentHandlingLabel}</span>
-            <span className="text-gray-400 text-xs">{isHandlingOpen ? '▲' : '▼'}</span>
-          </summary>
-          <div className="absolute w-full mt-1 bg-white dark:bg-[#1a1a1a] border border-gray-200 rounded-md shadow-lg z-10 p-2">
-            {handlingOptions.map(option => (
-              <label key={option.id} className="flex items-center gap-2 p-1 cursor-pointer hover:bg-gray-50 rounded">
-                <input
-                  type="radio"
-                  data-testid={`popup-action-${option.id}`}
-                  name="action-selection"
-                  checked={detectionAction === option.id}
-                  onChange={() => handleSetAction(option.id)}
-                  className="accent-teal-500"
-                />
-                <span className="text-sm text-gray-700">{option.label}</span>
-              </label>
-            ))}
-          </div>
-        </details>
-      </div>
+      {stats && (
+        <dl className="mx-4 mb-4 grid grid-cols-2 border-y py-3">
+          {(
+            [
+              ['popover_checked', stats.checked],
+              ['popover_flagged', stats.flagged],
+            ] as const
+          ).map(([label, value]) => (
+            <div key={label} className="flex flex-col-reverse">
+              <dt className="type-caption text-muted-foreground">{t(label)}</dt>
+              <dd className="type-title">
+                <AnimatedCount value={value} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
 
-      {/* Default detection */}
-      <div className="mb-6">
-        <div className="mb-1">
-          <label className="text-xs font-bold text-gray-800 uppercase tracking-wider">{t('popover_detection_label')}</label>
-        </div>
-        <details className="relative" open={isDetectionOpen}>
-          <summary
-            className="list-none cursor-pointer flex justify-between items-center p-2 bg-gray-50 border border-gray-200 rounded-md text-sm text-gray-700 hover:bg-gray-100 transition-colors"
-            onClick={(e) => {
-              e.preventDefault();
-              setIsDetectionOpen(!isDetectionOpen);
-            }}
-          >
-            <span>
-              {useDetectorLocalModel
-                ? `${detectionOptions[0].label} +1 ${t('popover_more')}`
-                : detectionOptions[0].label}
-            </span>
-            <span className="text-gray-400 text-xs">{isDetectionOpen ? '▲' : '▼'}</span>
-          </summary>
-
-          <div className="absolute w-full mt-1 bg-white dark:bg-[#1a1a1a] border border-gray-200 rounded-md shadow-lg z-10 p-2">
-            <label className="flex items-center gap-2 p-1 cursor-not-allowed rounded opacity-80">
-              <input type="checkbox" checked={true} disabled className="accent-teal-500" />
-              <span className="text-sm text-gray-700">
-                {detectionOptions[0].label}
-                <span className="text-gray-400 text-[11px] font-normal block">{detectionOptions[0].desc}</span>
-              </span>
-            </label>
-            <label className="flex items-center gap-2 p-1 cursor-pointer hover:bg-gray-50 rounded mt-1">
-              <input
-                type="checkbox"
-                checked={useDetectorLocalModel}
-                onChange={(e) => handleToggleLocalModel(e.target.checked)}
-                className="accent-teal-500"
-              />
-              <span className="text-sm text-gray-700">
-                {detectionOptions[1].label}
-                <span className="text-gray-400 text-[11px] font-normal block">{detectionOptions[1].desc}</span>
-              </span>
-            </label>
-          </div>
-        </details>
-      </div>
-
-      {/* Bottom region: the page stats (bottom of the white content area) sitting above the gray footer.
-          On iOS the popup is a full-screen sheet and this block is pinned to the bottom (the
-          `:last-child` rule in popup/style.css), so any extra vertical space opens up above the stats —
-          keeping them aligned to the bottom rather than floating under the settings. */}
-      <div>
-        {stats && (
-          <p className="mb-3 px-2 text-center text-[11px] leading-snug text-gray-400 dark:text-gray-500">
-            {renderStatsNote(stats)}
-          </p>
-        )}
-
-        {/* Footer menu */}
-        <div className="bg-gray-50 -mx-6 -mb-6 p-4 border-t border-gray-200">
-          <div className="flex flex-col gap-1">
-            <button
-              onClick={handleAddHost}
-              disabled={!currentHost || currentHostWhitelisted}
-              className="group flex items-center gap-3 w-full px-2 py-1 text-sm text-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      <main className="flex flex-col gap-3 px-4 pb-4">
+        <Setting label={t('popover_targets_label')}>
+          {(labelledBy) => (
+            <Select
+              multiple
+              value={targetOptions.filter(({ id }) => targets[id]).map(({ id }) => id)}
+              onValueChange={handleSetTargets}
             >
-              <LuListPlus size={16} className="text-gray-700 group-hover:text-gray-500 transition-colors" />
-              <span className="font-medium text-gray-700 group-hover:text-gray-500 transition-colors">
-                {t('popover_add_exception')}
-              </span>
-            </button>
-            <button
-              data-testid="popup-open-settings"
-              onClick={() => {
-                browser.tabs.create({ url: browser.runtime.getURL('/options.html') });
-              }}
-              className="group flex items-center gap-3 w-full px-2 py-1 text-sm text-gray-700 transition-colors"
-            >
-              <LuSettings size={16} className="text-gray-700 group-hover:text-gray-500 transition-colors" />
-              <span className="font-medium text-gray-700 group-hover:text-gray-500 transition-colors">
-                {t('popover_settings')}
-              </span>
-            </button>
-          </div>
-        </div>
-      </div>
+              <SelectTrigger className="w-full" aria-labelledby={labelledBy}>
+                <SelectValue>{(chosen: string[]) => summarize(targetOptions, chosen)}</SelectValue>
+              </SelectTrigger>
+              <Options options={targetOptions} />
+            </Select>
+          )}
+        </Setting>
 
+        <Setting label={t('popover_handling_label')}>
+          {(labelledBy) => (
+            <Select
+              value={detectionAction}
+              onValueChange={(value) => value && handleSetAction(value)}
+            >
+              <SelectTrigger className="w-full" aria-labelledby={labelledBy} data-testid="popup-handling-summary">
+                <SelectValue>{(chosen: string) => summarize(actionOptions, [chosen])}</SelectValue>
+              </SelectTrigger>
+              <Options options={actionOptions} testId="popup-action" />
+            </Select>
+          )}
+        </Setting>
+
+        <Setting label={t('popover_detection_label')}>
+          {(labelledBy) => (
+            <Select
+              multiple
+              value={useDetectorLocalModel ? ['metadata', 'lens'] : ['metadata']}
+              onValueChange={handleSetDetectors}
+            >
+              <SelectTrigger className="w-full" aria-labelledby={labelledBy}>
+                <SelectValue>{(chosen: string[]) => summarize(detectorOptions, chosen)}</SelectValue>
+              </SelectTrigger>
+              {/* Metadata is always read */}
+              <Options options={detectorOptions} disabled="metadata" />
+            </Select>
+          )}
+        </Setting>
+      </main>
+
+      {/* On iOS the popup is a full-screen sheet, and the last block sits at its bottom (popup/style.css) */}
+      <footer className="flex flex-col items-start border-t px-1.5 py-2">
+        <Button variant="ghost" onClick={handleAddHost} disabled={!currentHost || currentHostSkipped}>
+          <ListPlusIcon data-icon="inline-start" />
+          {t('popover_add_exception')}
+        </Button>
+        <Button
+          variant="ghost"
+          data-testid="popup-open-settings"
+          onClick={() => void browser.tabs.create({ url: browser.runtime.getURL('/options.html') })}
+        >
+          <SettingsIcon data-icon="inline-start" />
+          {t('popover_settings')}
+        </Button>
+      </footer>
     </div>
+  );
+}
+
+function Setting({ label, children }: { label: string; children: (labelledBy: string) => ReactNode }) {
+  const id = useId();
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span id={id} className="text-sm font-medium">
+        {label}
+      </span>
+      {children(id)}
+    </div>
+  );
+}
+
+function Options({
+  options,
+  disabled,
+  testId,
+}: {
+  options: { id: string; label: string }[];
+  /** The one that can't be changed. */
+  disabled?: string;
+  testId?: string;
+}) {
+  return (
+    <SelectContent alignItemWithTrigger={false}>
+      <SelectGroup>
+        {options.map(({ id, label }) => (
+          <SelectItem key={id} value={id} disabled={id === disabled} data-testid={testId && `${testId}-${id}`}>
+            {label}
+          </SelectItem>
+        ))}
+      </SelectGroup>
+    </SelectContent>
   );
 }
 

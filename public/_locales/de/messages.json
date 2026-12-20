@@ -71,7 +71,7 @@
     "message": "Ausblenden"
   },
   "setup_action_hide_desc": {
-    "message": "Blendet das Bild hinter einer schwarzen Box aus."
+    "message": "Blendet das Bild aus und lässt seinen Platz leer."
   },
   "setup_detector_heading": {
     "message": "Prüfung auf deinem Gerät"
@@ -266,26 +266,17 @@
   "settings_action_mark_desc": {
     "message": "Setzt einen dezenten Hinweis auf das Bild."
   },
-  "settings_action_mark_aria": {
-    "message": "Markieren"
-  },
   "settings_action_blur_label": {
     "message": "Unscharf machen"
   },
   "settings_action_blur_desc": {
     "message": "Legt eine Unschärfe über das Bild."
   },
-  "settings_action_blur_aria": {
-    "message": "Unscharf machen"
-  },
   "settings_action_hide_label": {
     "message": "Ausblenden"
   },
   "settings_action_hide_desc": {
-    "message": "Blendet das Bild hinter einer schwarzen Box aus."
-  },
-  "settings_action_hide_aria": {
-    "message": "Ausblenden"
+    "message": "Blendet das Bild aus und lässt seinen Platz leer."
   },
   "settings_detection_title": {
     "message": "Prüfung auf deinem Gerät"
@@ -296,17 +287,11 @@
   "settings_detection_metadata_desc": {
     "message": "Liest die Daten, die an einem Bild hängen. Immer an."
   },
-  "settings_detection_metadata_aria": {
-    "message": "Metadaten (immer an)"
-  },
   "settings_detection_lens_label": {
     "message": "Lens Mobile"
   },
   "settings_detection_lens_desc": {
     "message": "Ein Erkennungsmodell auf deinem Gerät. Genauer, braucht aber mehr Energie."
-  },
-  "settings_detection_lens_aria": {
-    "message": "Lens Mobile"
   },
   "settings_exception_title": {
     "message": "Seiten, die Elhio auslässt"
@@ -322,12 +307,6 @@
   },
   "settings_general_status": {
     "message": "Status"
-  },
-  "settings_general_deactivate": {
-    "message": "Ausschalten"
-  },
-  "settings_general_activate": {
-    "message": "Einschalten"
   },
   "settings_general_active": {
     "message": "Elhio ist an"
@@ -371,26 +350,17 @@
   "settings_targets_ai_desc": {
     "message": "Bilder, die mit generativer KI erstellt oder verändert wurden."
   },
-  "settings_targets_ai_aria": {
-    "message": "KI-generiert"
-  },
   "settings_targets_violent_label": {
     "message": "Gewalttätig"
   },
   "settings_targets_violent_desc": {
     "message": "Drastische, gewalttätige oder blutige Bilder."
   },
-  "settings_targets_violent_aria": {
-    "message": "Gewalttätig"
-  },
   "settings_targets_explicit_label": {
     "message": "Explizit"
   },
   "settings_targets_explicit_desc": {
     "message": "Nicht jugendfreie, obszöne oder pornografische Bilder."
-  },
-  "settings_targets_explicit_aria": {
-    "message": "Explizit"
   },
   "settings_verification_title": {
     "message": "Genauere Prüfung durch Elhio"
@@ -434,23 +404,8 @@
   "settings_verification_error_target_explicit": {
     "message": "Dieser Space prüft nicht auf explizite Inhalte."
   },
-  "settings_verification_select_aria": {
-    "message": "Auswählen:"
-  },
   "popover_title": {
     "message": "Elhio"
-  },
-  "popover_status_label": {
-    "message": "Status"
-  },
-  "popover_status_loading": {
-    "message": "Laden..."
-  },
-  "popover_status_active": {
-    "message": "Elhio ist an"
-  },
-  "popover_status_disabled": {
-    "message": "Elhio ist aus"
   },
   "popover_targets_label": {
     "message": "Wonach Elhio sucht"
@@ -493,9 +448,6 @@
   },
   "popover_settings": {
     "message": "Einstellungen"
-  },
-  "popover_footer_stats": {
-    "message": "Elhio hat auf dieser Seite {checked} Bilder geprüft und {flagged} markiert"
   },
   "popover_detection_lens": {
     "message": "Lens Mobile"
@@ -552,12 +504,8 @@
   "menu_action_signin": { "message": "Für die genauere Prüfung anmelden" },
   "menu_action_choose_space": { "message": "Space auswählen" },
   "menu_close": { "message": "Schließen" },
-  "menu_scroll_left": { "message": "Kategorien nach links scrollen" },
-  "menu_scroll_right": { "message": "Kategorien nach rechts scrollen" },
-  "menu_more_actions": { "message": "Weitere Aktionen" },
   "menu_action_mark_correct": { "message": "Als korrekt markieren" },
   "menu_action_mark_incorrect": { "message": "Als inkorrekt markieren" },
-  "menu_action_share": { "message": "Teilen" },
   "menu_feedback_thanks": { "message": "Danke, Feedback gesendet" },
   "menu_feedback_prompt_correct": { "message": "Sag uns, warum du das Ergebnis für „{target}“ für richtig hältst. Dein Feedback hilft uns, besser zu werden." },
   "menu_feedback_prompt_incorrect": { "message": "Sag uns, warum du das Ergebnis für „{target}“ für falsch hältst. Dein Feedback hilft uns, besser zu werden." },
@@ -582,7 +530,6 @@
   "open_in_app_setup_here": { "message": "Stattdessen hier einrichten" },
   "page_title_settings": { "message": "Elhio-Einstellungen" },
   "page_title_setup": { "message": "Elhio einrichten" },
-  "badge_ring_label": { "message": "Elhio: Ergebnis anzeigen" },
   "menu_feedback_title_correct": { "message": "Was war richtig?" },
   "menu_feedback_title_incorrect": { "message": "Was war falsch?" },
   "verify_error_out_of_tokens": { "message": "Deine Tokens für diesen Abrechnungszeitraum sind aufgebraucht. Kaufe ein Token-Paket, um weiterzumachen." },
@@ -598,5 +545,13 @@
   "menu_feedback_error_given": { "message": "Du hast zu diesem Ergebnis schon Feedback gegeben." },
   "menu_action_skip": { "message": "Überspringen" },
   "menu_feedback_expected_placeholder": { "message": "Ergebnis wählen" },
-  "menu_feedback_thanks_no_media": { "message": "Danke, Feedback gesendet. Das Medium war bereits gelöscht, daher wurde nur dein Feedback gespeichert." }
+  "menu_feedback_thanks_no_media": { "message": "Danke, Feedback gesendet. Das Medium war bereits gelöscht, daher wurde nur dein Feedback gespeichert." },
+  "badge_ring_processing": { "message": "Elhio prüft dieses Bild" },
+  "badge_ring_none": { "message": "Elhio: nichts bemerkt" },
+  "badge_ring_possible": { "message": "Elhio: mögliche Anzeichen" },
+  "badge_ring_strong": { "message": "Elhio: starke Anzeichen" },
+  "popover_on": { "message": "An" },
+  "popover_off": { "message": "Aus" },
+  "popover_checked": { "message": "Bilder geprüft" },
+  "popover_flagged": { "message": "markiert" }
 }

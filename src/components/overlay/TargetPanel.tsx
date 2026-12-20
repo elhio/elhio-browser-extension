@@ -1,57 +1,60 @@
+import { CircleAlertIcon } from 'lucide-react';
+
 import { t } from '@/lib/i18n';
 import type { DetectionCategory } from '@/lib/detection';
 import { resolveTargetView } from '@/lib/overlay/targetView';
 import type { OverlayEntry } from '@/lib/overlay/store';
-import { ProgressRing } from './ProgressRing';
+import { ScoreRing } from './ScoreRing';
+import { PANEL_ID, TAB_LABEL_KEYS, tabId } from './targetLabels';
 
 interface TargetPanelProps {
   category: DetectionCategory;
-  entry: OverlayEntry | null;
+  entry: OverlayEntry;
 }
 
-/** The body of the active tab: progress ring + label + (verified) description, with loading/error states. */
+/** The active tab's result: its score as a ring, the verdict, and the closer check's explanation. */
 export function TargetPanel({ category, entry }: TargetPanelProps) {
-  const status = entry?.status ?? 'processing';
+  return (
+    <div id={PANEL_ID} role="tabpanel" aria-labelledby={tabId(category)} className="p-4">
+      <Result category={category} entry={entry} />
+    </div>
+  );
+}
 
-  if (status === 'processing') {
+function Result({ category, entry }: TargetPanelProps) {
+  if (entry.status === 'processing') {
     return (
-      <div className="flex items-start gap-3 p-4">
-        <div className="h-14 w-14 shrink-0 animate-pulse rounded-full bg-gray-200 dark:bg-gray-700" />
-        <div className="mt-2 flex-1 space-y-2">
-          <div className="h-3 w-3/4 animate-pulse rounded bg-gray-200 dark:bg-gray-700" />
-          <div className="h-3 w-1/2 animate-pulse rounded bg-gray-200 dark:bg-gray-700" />
+      <div className="flex items-center gap-3.5" aria-busy="true">
+        <div className="size-12 shrink-0 animate-pulse rounded-full bg-muted" />
+        <div className="flex flex-1 flex-col gap-2">
+          <div className="h-3 w-3/4 animate-pulse rounded-sm bg-muted" />
+          <div className="h-3 w-1/2 animate-pulse rounded-sm bg-muted" />
         </div>
       </div>
     );
   }
 
-  if (status === 'error') {
+  if (entry.status === 'error') {
     return (
-      <div className="p-4">
-        <p className="text-sm text-gray-600 dark:text-gray-400">
-          ⚠ {entry?.errorMessage || t('badge_error_analyze')}
-        </p>
-      </div>
+      <p className="flex gap-2 type-body">
+        <CircleAlertIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-destructive" />
+        {entry.errorMessage || t('badge_error_analyze')}
+      </p>
     );
   }
 
   const view = resolveTargetView(category, entry);
-  const pending = view.pending;
 
   return (
-    <div className="p-4">
-      <div className="flex items-start gap-3">
-        <ProgressRing score={pending ? 0 : view.score} alert={!pending && view.isAlert} spinning={pending} />
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-            {pending ? t('menu_action_verifying') : view.label}
-          </p>
-        </div>
+    <div className="flex gap-3.5">
+      <ScoreRing score={view.score} verdict={view.verdict} label={t(TAB_LABEL_KEYS[category])} busy={view.pending} />
+      {/* Announced when a closer check has finished */}
+      <div aria-live="polite" className="flex min-w-0 flex-1 flex-col justify-center gap-1">
+        <p className="type-subheading font-semibold">{view.pending ? t('menu_action_verifying') : view.label}</p>
+        {!view.pending && view.description && (
+          <p className="type-caption text-muted-foreground">{view.description}</p>
+        )}
       </div>
-
-      {!pending && view.description && (
-        <p className="mt-3 text-xs leading-relaxed text-gray-600 dark:text-gray-400">{view.description}</p>
-      )}
     </div>
   );
 }

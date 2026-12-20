@@ -1,8 +1,8 @@
 import { markImageForAction, unmarkImageForAction } from './applyAction';
 import { attachBadge } from './attachBadge';
 import { trackedImages } from './badgeLayer';
-import { getEntry, getSnapshot, runVerify, setFlagged } from './store';
-import { isEntryFlagged } from './targetView';
+import { getEntry, getSnapshot, runVerify, setVerdict, VERDICT_STATUS } from './store';
+import { entryVerdict } from './targetView';
 
 /**
  * Has Elhio look closer at one image, and shows the result on the page as well as in the menu.
@@ -25,12 +25,12 @@ export function showCloserResult(src: string): void {
   const entry = getEntry(src);
   if (entry?.verify.state !== 'done') return;
 
-  const flagged = isEntryFlagged(entry, getSnapshot().settings.targets);
-  setFlagged(src, flagged);
+  const verdict = entryVerdict(entry, getSnapshot().settings.targets);
+  setVerdict(src, verdict);
 
   for (const image of trackedImages(src)) {
-    attachBadge(image, src).setStatus(flagged ? 'alert' : 'idle');
-    if (flagged) markImageForAction(image);
+    attachBadge(image, src).setStatus(VERDICT_STATUS[verdict]);
+    if (verdict === 'strong') markImageForAction(image);
     else unmarkImageForAction(image);
   }
 }

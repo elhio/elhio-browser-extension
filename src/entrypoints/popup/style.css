@@ -6,7 +6,6 @@
     width: 22.5rem;
     margin: 0;
     padding: 0;
-    /* Background is theme-aware via pages.css (white / #111111). */
   }
 
   /* When the content is a touch taller than Safari's ~600px popup (e.g. once the footer stats line
@@ -40,16 +39,5 @@
   }
   html.ios-popup #root > * > :last-child {
     margin-top: auto;
-  }
-
-  .custom-scrollbar::-webkit-scrollbar {
-    width: 4px;
-  }
-  .custom-scrollbar::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  .custom-scrollbar::-webkit-scrollbar-thumb {
-    background-color: #cbd5e1;
-    border-radius: 20px;
   }
 }

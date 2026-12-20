@@ -16,7 +16,10 @@ export interface ImagePage {
 /** The name an image generator leaves in the file, which the first check on the device flags. */
 const AI_XMP = `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmp:CreatorTool="Midjourney"/></rdf:RDF></x:xmpmeta>`;
 
-/** Serves the page; `flagged` says what the first check makes of its image. */
+/**
+ * Serves the page; `flagged` says what the first check makes of its image. Its root size is not the
+ * usual 16px, which must not change the menu.
+ */
 export async function serveImagePage({ flagged }: { flagged: boolean }): Promise<ImagePage> {
   const picture = sharp({
     create: { width: 480, height: 320, channels: 3, background: "#8888aa" },
@@ -30,7 +33,7 @@ export async function serveImagePage({ flagged }: { flagged: boolean }): Promise
     }
     response
       .writeHead(200, { "content-type": "text/html" })
-      .end('<!doctype html><body><img src="/photo.jpg" width="480" height="320" alt="photo"></body>');
+      .end('<!doctype html><html style="font-size:10px"><body><img src="/photo.jpg" width="480" height="320" alt="photo"></body>');
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 

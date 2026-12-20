@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
-import { LuChevronLeft, LuChevronRight, LuX } from 'react-icons/lu';
+import { useRef, type KeyboardEvent } from 'react';
+import { cn } from 'cn';
 
 import { t } from '@/lib/i18n';
 import type { DetectionCategory } from '@/lib/detection';
-import { TAB_LABEL_KEYS } from './targetLabels';
+import { CloseButton } from './CloseButton';
+import { PANEL_ID, TAB_LABEL_KEYS, tabId } from './targetLabels';
 
 interface TargetTabsProps {
   tabs: DetectionCategory[];
@@ -12,89 +13,58 @@ interface TargetTabsProps {
   onClose: () => void;
 }
 
-/** The menu header: scrollable target tabs (with overflow arrows) + a close button. */
+/** The menu's header: a tab per target, moved through with the arrow keys, and the close button. */
 export function TargetTabs({ tabs, active, onSelect, onClose }: TargetTabsProps) {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [overflow, setOverflow] = useState({ left: false, right: false });
+  const listRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
+  const handleKeyDown = (event: KeyboardEvent) => {
+    const at = tabs.indexOf(active);
+    const next = {
+      ArrowRight: (at + 1) % tabs.length,
+      ArrowLeft: (at - 1 + tabs.length) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1,
+    }[event.key];
+    if (next === undefined) return;
 
-    const update = () => {
-      setOverflow({
-        left: el.scrollLeft > 1,
-        right: el.scrollLeft + el.clientWidth < el.scrollWidth - 1,
-      });
-    };
-
-    update();
-    el.addEventListener('scroll', update, { passive: true });
-    const observer = new ResizeObserver(update);
-    observer.observe(el);
-    return () => {
-      el.removeEventListener('scroll', update);
-      observer.disconnect();
-    };
-  }, [tabs]);
-
-  const scrollByDir = (direction: number) =>
-    scrollRef.current?.scrollBy({ left: direction * 100, behavior: 'smooth' });
+    event.preventDefault();
+    onSelect(tabs[next]!);
+    listRef.current?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
+  };
 
   return (
-    <div className="flex items-center border-b border-gray-200 dark:border-gray-700">
-      {overflow.left && (
-        <button
-          type="button"
-          aria-label={t('menu_scroll_left')}
-          onClick={() => scrollByDir(-1)}
-          className="shrink-0 cursor-pointer px-1.5 py-2 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
-        >
-          <LuChevronLeft size={16} />
-        </button>
-      )}
-
+    <div className="flex items-center gap-1 border-b pr-1.5 pl-2">
       <div
-        ref={scrollRef}
-        className="flex flex-1 gap-1 overflow-x-auto px-1"
-        style={{ scrollbarWidth: 'none' }}
+        ref={listRef}
+        role="tablist"
+        onKeyDown={handleKeyDown}
+        className="flex min-w-0 flex-1 overflow-x-auto py-1 [scrollbar-width:none]"
       >
         {tabs.map((tab) => {
           const isActive = tab === active;
           return (
             <button
               key={tab}
+              id={tabId(tab)}
               type="button"
+              role="tab"
+              aria-selected={isActive}
+              aria-controls={PANEL_ID}
+              tabIndex={isActive ? 0 : -1}
               onClick={() => onSelect(tab)}
-              className={`shrink-0 cursor-pointer whitespace-nowrap border-b-2 px-3 py-2 text-xs text-gray-600 transition-colors dark:text-gray-300 ${
-                isActive ? 'border-current font-bold' : 'border-transparent font-medium'
-              }`}
+              className={cn(
+                'relative shrink-0 cursor-pointer rounded-md px-2 py-2 text-sm font-medium whitespace-nowrap transition-colors',
+                isActive
+                  ? 'text-foreground after:absolute after:inset-x-2 after:-bottom-1 after:h-0.5 after:bg-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
             >
               {t(TAB_LABEL_KEYS[tab])}
             </button>
           );
         })}
       </div>
-
-      {overflow.right && (
-        <button
-          type="button"
-          aria-label={t('menu_scroll_right')}
-          onClick={() => scrollByDir(1)}
-          className="shrink-0 cursor-pointer px-1.5 py-2 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
-        >
-          <LuChevronRight size={16} />
-        </button>
-      )}
-
-      <button
-        type="button"
-        aria-label={t('menu_close')}
-        onClick={onClose}
-        className="shrink-0 cursor-pointer px-2 py-2 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
-      >
-        <LuX size={16} />
-      </button>
+      <CloseButton onClick={onClose} />
     </div>
   );
 }

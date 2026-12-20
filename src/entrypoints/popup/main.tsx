@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 
+import { getAppLocale } from '@/lib/i18n';
 import App from './App.tsx';
 import './style.css';
 
@@ -17,6 +18,8 @@ const isIPhone = () => /iP(hone|od)/.test(navigator.userAgent);
 if (import.meta.env.SAFARI && isIPhone()) {
   document.documentElement.classList.add('ios-popup');
 }
+
+document.documentElement.lang = getAppLocale();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

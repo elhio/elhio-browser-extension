@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import OnboardingWizard from '@/components/setup/OnboardingWizard';
 import SettingsDashboard from './SettingsDashboard';
+import { Spinner } from '@/components/ui/spinner';
 import { settings } from '@/lib/settings/store';
 import { OpenInApp } from '@/components/app/OpenInApp';
 import { APP_SETTINGS_URL, APP_SETUP_URL } from '@/lib/native/nativeApplication';
@@ -23,8 +24,8 @@ export default function OptionsApp() {
 
   if (isSetupComplete === null) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-50">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-300 border-t-teal-600" />
+      <div className="flex min-h-svh items-center justify-center">
+        <Spinner className="size-6 text-muted-foreground" />
       </div>
     );
   }

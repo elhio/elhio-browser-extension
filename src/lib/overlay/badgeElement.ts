@@ -1,4 +1,4 @@
-import { t } from '@/lib/i18n';
+import { t, type MessageKey } from '@/lib/i18n';
 import type { RingStatus } from './store';
 
 /**
@@ -8,7 +8,17 @@ import type { RingStatus } from './store';
 export interface BadgeRing {
   host: HTMLElement;
   setStatus: (status: RingStatus) => void;
+  focus: () => void;
 }
+
+/** What the ring says to people who can't see its colour. */
+const LABEL_KEYS: Record<RingStatus, MessageKey> = {
+  processing: 'badge_ring_processing',
+  idle: 'badge_ring_none',
+  notice: 'badge_ring_possible',
+  alert: 'badge_ring_strong',
+  error: 'badge_error_analyze',
+};
 
 /**
  * Encapsulated styles for the ring.
@@ -42,17 +52,26 @@ const RING_STYLES = `
   }
   .ring:hover { transform: scale(1.1); }
 
-  .ring.idle { border: 3px solid rgba(200, 200, 200, 0.55); background: rgba(0, 0, 0, 0.2); }
-  .ring.alert { border: 3px solid rgba(239, 68, 68, 0.9); background: rgba(239, 68, 68, 0.3); }
-  .ring.error { border: 3px solid rgba(156, 163, 175, 0.85); background: rgba(107, 114, 128, 0.5); cursor: not-allowed; }
+  .ring:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+  /* The colours come from theme.css, through the menu's shadow root. The ring lies on pictures, so its
+     grey is see-through stone rather than a token. */
+  .ring.idle { border: 3px solid rgb(214 211 209 / 0.85); background: rgb(12 10 9 / 0.25); }
+  .ring.notice { border: 3px solid var(--attention-signal); background: color-mix(in srgb, var(--attention-signal) 30%, transparent); }
+  .ring.alert { border: 3px solid var(--destructive); background: color-mix(in srgb, var(--destructive) 30%, transparent); }
+  .ring.error { border: 3px dashed rgb(214 211 209 / 0.85); background: rgb(12 10 9 / 0.5); }
   .ring.processing {
-    border: 3px solid rgba(255, 255, 255, 0.2);
-    border-top-color: #14b8a6; /* teal-500 */
-    background: rgba(0, 0, 0, 0.4);
+    border: 3px solid rgb(255 255 255 / 0.25);
+    border-top-color: #fff;
+    background: rgb(12 10 9 / 0.4);
     animation: elhio-spin 1s linear infinite;
     cursor: wait;
   }
   @keyframes elhio-spin { 100% { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .ring { transition: none; }
+    .ring.processing { animation-duration: 4s; }
+  }
 `;
 
 /**
@@ -73,7 +92,8 @@ export function createBadgeRing(onActivate: () => void): BadgeRing {
   const ring = document.createElement('button');
   ring.type = 'button';
   ring.className = 'ring processing';
-  ring.setAttribute('aria-label', t('badge_ring_label'));
+  ring.setAttribute('aria-label', t(LABEL_KEYS.processing));
+  ring.setAttribute('aria-haspopup', 'dialog');
 
   ring.addEventListener('click', (event) => {
     event.preventDefault();
@@ -87,6 +107,8 @@ export function createBadgeRing(onActivate: () => void): BadgeRing {
     host,
     setStatus: (status) => {
       ring.className = `ring ${status}`;
+      ring.setAttribute('aria-label', t(LABEL_KEYS[status]));
     },
+    focus: () => ring.focus({ preventScroll: true }),
   };
 }

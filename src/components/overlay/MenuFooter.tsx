@@ -1,7 +1,9 @@
-import { useReducer, useState } from 'react';
+import { useReducer, type ReactNode } from 'react';
 import { browser } from 'wxt/browser';
-import { LuCheck, LuChevronDown } from 'react-icons/lu';
+import { cn } from 'cn';
+import { ForwardIcon, ThumbsDownIcon, ThumbsUpIcon } from 'lucide-react';
 
+import { buttonVariants } from '@/components/ui/variants';
 import { t } from '@/lib/i18n';
 import { websiteAuthUrl } from '@/lib/website/urls';
 import { lookCloser } from '@/lib/overlay/lookCloser';
@@ -16,12 +18,9 @@ import {
 import { openTab } from '@/lib/messaging/openTab';
 
 interface MenuAction {
-  kind: string;
   label: string;
   run: () => void;
   disabled?: boolean;
-  /** The answer already given: it stays readable while both thumbs are disabled. */
-  chosen?: boolean;
 }
 
 interface MenuFooterProps {
@@ -35,123 +34,119 @@ interface MenuFooterProps {
   onShare: () => void;
 }
 
-/** The teal split-button: a context-dependent primary action + a dropdown of the rest. */
+/**
+ * What can be done with the image: one main action, at most one other beside it, and, once Elhio has
+ * looked closer, sharing and the two thumbs, as below a result on the website.
+ */
 export function MenuFooter({ entry, settings, canFeedback, feedbackGiven, onFeedback, onShare }: MenuFooterProps) {
   const [, force] = useReducer((n: number) => n + 1, 0);
-  const [open, setOpen] = useState(false);
 
   const element = entry.element;
   const signedIn = !!settings.token;
-  const canVerify = !!(settings.token && settings.verificatorSpace);
   const action = getCurrentAction();
-  const actionable = isImageFlaggedForAction(element) && (action === 'blur' || action === 'hide');
-  const revealed = isImageRevealed(element);
-  const revealable = actionable && !revealed;
-  const rehidable = actionable && revealed;
-  const verifying = entry.verify.state === 'pending';
+  const coverable = isImageFlaggedForAction(element) && (action === 'blur' || action === 'hide');
   const verifyDone = entry.verify.state === 'done';
 
-  const revealAction: MenuAction = {
-    kind: 'reveal',
-    label: t('menu_action_reveal'),
-    run: () => { revealImage(element); force(); },
-  };
-  const hideAction: MenuAction = {
-    kind: 'hide',
-    label: t('menu_action_hide'),
-    run: () => { hideImage(element); force(); },
-  };
-  // Must land on the login page, not the site root: the root is the marketing page and carries the
-  // pricing table, which makes a "Log in" button read as a purchase call-to-action (guideline 3.1.1).
-  const signinAction: MenuAction = {
-    kind: 'signin',
-    label: t('menu_action_signin'),
-    run: () => openTab(websiteAuthUrl('login')),
-  };
+  // What the page shows of the image: uncover it, or cover it again
+  const cover: MenuAction | undefined = !coverable
+    ? undefined
+    : isImageRevealed(element)
+      ? { label: t('menu_action_hide'), run: () => { hideImage(element); force(); } }
+      : { label: t('menu_action_reveal'), run: () => { revealImage(element); force(); } };
 
-  // Primary: Look closer → Show image → context prompt (Log in / Choose a space).
-  // Verify is disabled while running and after it completes (the image is already verified).
-  let primary: MenuAction;
-  if (verifying) {
-    primary = { kind: 'verifying', label: t('menu_action_verifying'), run: () => {}, disabled: true };
-  } else if (canVerify) {
-    primary = { kind: 'verify', label: t('menu_action_verify'), run: () => { void lookCloser(entry.src); }, disabled: verifyDone };
-  } else if (revealable) {
-    primary = revealAction;
+  // The closer check, or what it still needs
+  let closer: MenuAction;
+  if (entry.verify.state === 'pending') {
+    closer = { label: t('menu_action_verifying'), run: () => {}, disabled: true };
   } else if (!signedIn) {
-    primary = signinAction;
-  } else {
-    primary = {
-      kind: 'choose_space',
+    // Must land on the login page, not the site root: the root is the marketing page and carries the
+    // pricing table, which makes a "Log in" button read as a purchase call-to-action (guideline 3.1.1).
+    closer = { label: t('menu_action_signin'), run: () => openTab(websiteAuthUrl('login')) };
+  } else if (!settings.verificatorSpace) {
+    closer = {
       label: t('menu_action_choose_space'),
       run: () => openTab(browser.runtime.getURL('/options.html#spaces')),
     };
+  } else {
+    closer = { label: t('menu_action_verify'), run: () => void lookCloser(entry.src), disabled: verifyDone };
   }
 
-  // Secondary actions (from Reveal/re-hide + Log in), minus whatever is already primary.
-  const secondaries: MenuAction[] = [];
-  if (revealable && primary.kind !== 'reveal') secondaries.push(revealAction);
-  if (rehidable) secondaries.push(hideAction);
-  if (!signedIn && primary.kind !== 'signin') secondaries.push(signinAction);
-
-  // Post-verification feedback + share (only when the active tab has a verified target).
-  if (canFeedback) {
-    const reacted = feedbackGiven !== undefined;
-    secondaries.push({ kind: 'mark_correct', label: t('menu_action_mark_correct'), run: () => onFeedback(true), disabled: reacted, chosen: feedbackGiven === true });
-    secondaries.push({ kind: 'mark_incorrect', label: t('menu_action_mark_incorrect'), run: () => onFeedback(false), disabled: reacted, chosen: feedbackGiven === false });
-    secondaries.push({ kind: 'share', label: t('menu_action_share'), run: () => onShare() });
-  }
-
-  const hasSecondary = secondaries.length > 0;
+  // A check that is done has nothing left to offer, so uncovering the image comes first then
+  const [main, other] = verifyDone && cover ? [cover] : [closer, cover];
+  const reacted = feedbackGiven !== undefined;
 
   return (
-    <div className="relative flex">
-      <button
-        type="button"
-        onClick={primary.run}
-        disabled={primary.disabled}
-        className={`flex flex-1 cursor-pointer items-center justify-center bg-teal-600 px-4 py-2 text-sm font-medium text-white transition-colors enabled:hover:bg-teal-700 focus:outline-none disabled:cursor-not-allowed disabled:opacity-70 ${
-          hasSecondary ? 'rounded-l-md' : 'rounded-md'
-        }`}
-      >
-        {primary.label}
-      </button>
-
-      {hasSecondary && (
-        <>
-          <button
-            type="button"
-            aria-label={t('menu_more_actions')}
-            onClick={() => setOpen((value) => !value)}
-            className="flex cursor-pointer items-center rounded-r-md border-l border-teal-500 bg-teal-600 px-2 text-white transition-colors hover:bg-teal-700 focus:outline-none"
-          >
-            <LuChevronDown size={16} />
-          </button>
-
-          {open && (
-            <div
-              data-menu-dropdown
-              className="absolute left-0 right-0 top-full z-10 mt-1 overflow-hidden rounded-md border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-[#111111]"
+    <div className="flex gap-2 px-4 pb-4">
+      {[main, other].map(
+        (item, index) =>
+          item && (
+            <button
+              key={index}
+              type="button"
+              onClick={item.run}
+              disabled={item.disabled}
+              className={cn(buttonVariants({ variant: index === 0 ? 'default' : 'outline' }), 'min-w-0 flex-1 cursor-pointer')}
             >
-              {secondaries.map((secondary) => (
-                <button
-                  key={secondary.kind}
-                  type="button"
-                  onClick={() => { secondary.run(); setOpen(false); }}
-                  disabled={secondary.disabled}
-                  aria-pressed={secondary.chosen || undefined}
-                  className={`flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-sm text-gray-700 enabled:hover:bg-gray-100 disabled:cursor-not-allowed dark:text-gray-200 dark:enabled:hover:bg-gray-800 ${
-                    secondary.disabled && !secondary.chosen ? 'opacity-50' : ''
-                  }`}
-                >
-                  {secondary.label}
-                  {secondary.chosen && <LuCheck size={16} aria-hidden="true" />}
-                </button>
-              ))}
-            </div>
-          )}
+              <span className="truncate">{item.label}</span>
+            </button>
+          )
+      )}
+      {canFeedback && (
+        <>
+          <IconAction label={t('menu_share_title')} onClick={onShare}>
+            <ForwardIcon aria-hidden="true" />
+          </IconAction>
+          <IconAction
+            label={t('menu_action_mark_incorrect')}
+            onClick={() => onFeedback(false)}
+            disabled={reacted}
+            chosen={feedbackGiven === false}
+          >
+            <ThumbsDownIcon aria-hidden="true" />
+          </IconAction>
+          <IconAction
+            label={t('menu_action_mark_correct')}
+            onClick={() => onFeedback(true)}
+            disabled={reacted}
+            chosen={feedbackGiven === true}
+          >
+            <ThumbsUpIcon aria-hidden="true" />
+          </IconAction>
         </>
       )}
     </div>
+  );
+}
+
+function IconAction({
+  label,
+  onClick,
+  disabled = false,
+  chosen = false,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  /** The answer already given: it stays readable while both thumbs are disabled. */
+  chosen?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      aria-pressed={chosen || undefined}
+      onClick={onClick}
+      disabled={disabled}
+      className={cn(
+        buttonVariants({ variant: 'outline', size: 'icon' }),
+        'cursor-pointer',
+        chosen && 'bg-muted disabled:opacity-100'
+      )}
+    >
+      {children}
+    </button>
   );
 }

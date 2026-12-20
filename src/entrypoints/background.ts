@@ -73,6 +73,11 @@ function openSetupOnce(): Promise<void> {
     const current = await settings.getValue();
     if (current.hasCompletedSetup || current.hasPromptedSetup) return;
 
+    // Chrome loads an extension's texts on their first use, and keeps an empty set when that is in a
+    // page closed before it has finished loading: every page then stays without text until the browser
+    // restarts. Someone closing the setup tab at once does just that, so the first use happens here.
+    t('popover_title');
+
     // Mark it prompted only once the tab actually exists. If `tabs.create` rejects, nothing was
     // opened, so the next background start should try again rather than silently swallow the user's
     // one shot at onboarding. A create that succeeds can't loop, so there's no tab-spam risk here.

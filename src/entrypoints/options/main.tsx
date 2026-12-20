@@ -3,11 +3,12 @@ import ReactDOM from 'react-dom/client';
 import { QueryClientProvider } from '@tanstack/react-query';
 
 import '@/assets/pages.css';
-import { t } from '@/lib/i18n';
+import { getAppLocale, t } from '@/lib/i18n';
 import { createQueryClient } from '@/lib/queryClient';
 import OptionsApp from './OptionsApp';
 
 document.title = t('page_title_settings');
+document.documentElement.lang = getAppLocale();
 
 const queryClient = createQueryClient();
 

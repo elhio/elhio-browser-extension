@@ -99,7 +99,6 @@ async function openMenu(page: Page) {
 }
 
 const lookCloser = (page: Page) => page.getByRole("button", { name: "Look closer" });
-const moreActions = (page: Page) => page.getByRole("button", { name: "More actions" });
 const action = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
 let site: ImagePage;
@@ -133,7 +132,6 @@ test("feedback says what became of it, and is taken once", async ({ page, contex
   await openImage(page, serviceWorker, site, false);
   await lookCloser(page).click();
 
-  await moreActions(page).click();
   await action(page, "Mark as incorrect").click();
   await page.getByLabel("Expected result").selectOption({ label: "AI-generated" });
   await page.getByLabel("Note").fill("looks generated");
@@ -157,7 +155,6 @@ test("feedback says what became of it, and is taken once", async ({ page, contex
 
   await action(page, "Close").click();
   await openMenu(page);
-  await moreActions(page).click();
   await expect(action(page, "Mark as incorrect")).toBeDisabled();
   await expect(action(page, "Mark as incorrect")).toHaveAttribute("aria-pressed", "true");
   await expect(action(page, "Mark as correct")).toBeDisabled();
@@ -169,7 +166,6 @@ test("closing the feedback form still sends the bare answer", async ({ page, con
   await openImage(page, serviceWorker, site, false);
   await lookCloser(page).click();
 
-  await moreActions(page).click();
   await action(page, "Mark as correct").click();
   // Only a wrong result has an expected one
   await expect(page.getByLabel("Note")).toBeVisible();
@@ -188,15 +184,13 @@ test("sharing twice shows the same link", async ({ page, context, serviceWorker 
   await lookCloser(page).click();
 
   const link = page.locator('input[value="https://elhio.test/a/s1"]');
-  await moreActions(page).click();
-  await action(page, "Share").click();
+  await action(page, "Share result").click();
   await action(page, "Create link").click();
   await expect(link).toBeVisible();
 
   await action(page, "Close").click();
   await openMenu(page);
-  await moreActions(page).click();
-  await action(page, "Share").click();
+  await action(page, "Share result").click();
   await expect(link).toBeVisible();
   expect(sent.filter(({ path }) => path === "/predictions/shares")).toHaveLength(1);
 });
@@ -213,4 +207,26 @@ test("out of tokens leads to the account settings", async ({ page, context, serv
   const [settings] = await Promise.all([context.waitForEvent("page"), action(page, "Buy tokens").click()]);
   await expect(settings).toHaveURL(/options\.html#account$/);
   await expect(settings.getByRole("heading", { name: "Account" })).toBeInViewport();
+});
+
+test("the menu works by keyboard and keeps its size on any page", async ({ page, context, serviceWorker }) => {
+  site = await serveImagePage({ flagged: false });
+  await stubApi(context, { score: 4 });
+  await openImage(page, serviceWorker, site, false);
+  const menu = page.getByRole("dialog", { name: "Elhio" });
+
+  // The page's root size is 10px; the menu's texts and controls are sized in pixels
+  await expect(menu).toHaveCSS("font-size", "14px");
+  expect((await lookCloser(page).boundingBox())!.height).toBe(36);
+
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Violent" })).toBeFocused();
+  await expect(page.getByRole("tabpanel", { name: "Violent" })).toContainText("No signs of violence");
+
+  // Escape closes the menu and leaves the keyboard on the ring, which opens it again
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await page.keyboard.press("Enter");
+  await expect(menu).toBeVisible();
 });

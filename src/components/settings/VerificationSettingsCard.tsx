@@ -1,8 +1,9 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
-import SettingsSection from '@/components/ui/SettingsSection';
-import SettingsRow from '@/components/ui/SettingsRow';
+import { SettingsRow, SettingsSection } from './SettingsSection';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Skeleton } from '@/components/ui/skeleton';
 import { t, type MessageKey } from '@/lib/i18n';
 import { settings } from '@/lib/settings';
 import { sessionKey } from '@/lib/auth/session';
@@ -112,72 +113,51 @@ export function VerificationSettingsCard() {
     }
   }, [spaces, verificatorSpace, targets, handleSelectSpace]);
 
-  const baseCheckboxClasses = "h-4 w-4 shrink-0 rounded border-gray-300 text-teal-600 accent-teal-500 focus:outline-none transition-all";
-
   return (
     <SettingsSection id="spaces" title={t('settings_verification_title')}>
-
       {isLoading ? (
-        <div className="flex flex-col animate-pulse">
-          {[1, 2, 3].map((i) => (
-            <SettingsRow
-              key={`skeleton-${i}`}
-              label={<div className="h-4 w-32 bg-gray-200 rounded" />}
-              description={<div className="h-3 w-48 bg-gray-100 rounded mt-1" />}
-              value={<div className="h-4 w-4 bg-gray-200 rounded" />}
-            />
+        <div className="flex flex-col gap-4 py-2" aria-busy="true">
+          {[1, 2].map((i) => (
+            <div key={i} className="flex flex-col gap-2">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-3 w-56" />
+            </div>
           ))}
         </div>
       ) : !isAuthenticated ? (
-        <p className="text-sm text-gray-500 py-3" data-testid="verification-login-required">
+        <p className="py-2 type-body text-muted-foreground" data-testid="verification-login-required">
           {t('settings_verification_login_required')}
         </p>
       ) : isUnavailable ? (
-        <p className="text-sm text-gray-500 py-3" data-testid="verification-unavailable">
+        <p className="py-2 type-body text-muted-foreground" data-testid="verification-unavailable">
           {t('settings_verification_unavailable')}
         </p>
       ) : spaces.length === 0 ? (
-        <p className="text-sm text-gray-500 py-3">
-          {t('settings_verification_no_workspaces')}
-        </p>
+        <p className="py-2 type-body text-muted-foreground">{t('settings_verification_no_workspaces')}</p>
       ) : (
         spaces.map((space) => {
           const { eligible, reason } = checkSpaceEligibility(space, targets);
-          const reasonText = reason ? t(REASON_KEYS[reason]) : undefined;
 
           return (
             <SettingsRow
               key={space.id}
-              label={<span className={!eligible ? "opacity-60" : ""}>{space.name}</span>}
-              description={<span className={!eligible ? "opacity-60" : ""}>{formatSpaceDescription(space, descriptionLabels)}</span>}
-              value={
-                <div className="relative group flex items-center">
-                  <input
-                    type="checkbox"
-                    checked={verificatorSpace === space.id}
-                    onChange={() => handleSelectSpace(space.id)}
-                    disabled={!eligible}
-                    className={`${baseCheckboxClasses} ${
-                      !eligible 
-                        ? 'opacity-50 cursor-not-allowed bg-gray-100' 
-                        : 'cursor-pointer'
-                    }`}
-                    aria-label={`${t('settings_verification_select_aria')} ${space.name}`}
-                  />
-
-                  {!eligible && reasonText && (
-                    <div className="pointer-events-none absolute bottom-full right-0 z-10 mb-2 w-max max-w-62.5 sm:max-w-xs opacity-0 transition-opacity duration-200 group-hover:opacity-100 bg-[#1f2937] text-white text-xs rounded py-1.5 px-3 shadow-lg text-left sm:text-center">
-                      {reasonText}
-                      <div className="absolute top-full right-1.5 -mt-px border-4 border-transparent border-t-gray-900" />
-                    </div>
-                  )}
-                </div>
-              }
+              label={space.name}
+              // Why a space can't be chosen matters more than what it does
+              description={reason ? t(REASON_KEYS[reason]) : formatSpaceDescription(space, descriptionLabels)}
+              muted={!eligible}
+              control={(labelling) => (
+                // Not a radio: choosing no space at all has to stay possible
+                <Checkbox
+                  {...labelling}
+                  checked={verificatorSpace === space.id}
+                  onCheckedChange={() => handleSelectSpace(space.id)}
+                  disabled={!eligible}
+                />
+              )}
             />
           );
         })
       )}
-
     </SettingsSection>
   );
 }

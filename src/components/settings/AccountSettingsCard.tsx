@@ -1,15 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { browser } from 'wxt/browser';
-import {
-  LuLayoutGrid,
-  LuLogOut,
-  LuLogIn,
-  LuSettings,
-  LuTrash2,
-} from 'react-icons/lu';
+import { LayoutGridIcon, LogInIcon, LogOutIcon, SettingsIcon, Trash2Icon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 
-import SettingsSection from '@/components/ui/SettingsSection';
+import { SettingsSection } from './SettingsSection';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Spinner } from '@/components/ui/spinner';
+import { buttonVariants } from '@/components/ui/variants';
 import { formatNumber, t } from '@/lib/i18n';
 import {
   websiteAccountUrl,
@@ -22,11 +21,14 @@ import { settings } from '@/lib/settings';
 import { endSession, sessionKey } from '@/lib/auth/session';
 import { fetchSubscription, fetchUserProfile, fetchUserUsage, isSessionRejected } from '@/lib/api';
 
+/** The rows' text lines up with the page's, their hover reaches past it. */
+const MENU_ROW = buttonVariants({ variant: 'ghost', className: '-mx-2.5 cursor-pointer justify-start gap-3' });
+
 /**
  * One row in the menu block: a link when `href` is given, a button otherwise. Both render the same
  * way, which is what keeps the four rows visually identical despite two of them leaving the page.
  *
- * @property icon - The leading glyph, sized and coloured by the caller so every row matches
+ * @property icon - The leading glyph, sized by the button it sits in
  * @property label - The row's text
  * @property href - Where the row leads. Given one it renders as an external link, opening in a new
  *   tab; without one it renders as a button and `onClick` is what it does
@@ -49,7 +51,7 @@ function MenuRow({
   const content = (
     <>
       {icon}
-      <span className="font-medium">{label}</span>
+      {label}
     </>
   );
 
@@ -59,7 +61,7 @@ function MenuRow({
       target="_blank"
       rel="noopener noreferrer"
       title={title}
-      className="flex items-center gap-3 py-2 w-full text-sm text-gray-700 hover:text-gray-900 transition-colors group cursor-pointer focus:outline-none text-left"
+      className={MENU_ROW}
     >
       {content}
     </a>
@@ -68,7 +70,7 @@ function MenuRow({
       type="button"
       onClick={onClick}
       title={title}
-      className="flex items-center gap-3 py-2 w-full text-sm text-gray-700 hover:text-gray-900 transition-colors group cursor-pointer focus:outline-none text-left"
+      className={MENU_ROW}
     >
       {content}
     </button>
@@ -87,14 +89,14 @@ function MenuRow({
  *   whether the row is a link
  */
 function IdentityRow({ href, children }: { href?: string; children: ReactNode }) {
-  const className = 'flex items-center gap-3 py-2 w-full text-left';
+  const className = 'flex items-center gap-3 self-start rounded-md py-2 text-left';
 
   return href ? (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className={`${className} cursor-pointer focus:outline-none`}
+      className={className}
     >
       {children}
     </a>
@@ -120,7 +122,7 @@ function UsageSummary({ children }: { children: ReactNode }) {
       href={websiteBillingUrl()}
       target="_blank"
       rel="noopener noreferrer"
-      className="block cursor-pointer focus:outline-none"
+      className="block rounded-md"
     >
       {children}
     </a>
@@ -152,7 +154,7 @@ function PurchaseCall({
   onBuyInApp: () => void;
 }) {
   const className =
-    'mt-2 inline-block text-xs font-medium text-gray-900 hover:underline underline-offset-2 focus:outline-none';
+    'mt-2 inline-block type-caption font-medium underline underline-offset-4 hover:decoration-2';
 
   if (import.meta.env.SAFARI) {
     if (!allowBundlePurchase) return null;
@@ -353,72 +355,48 @@ export function AccountSettingsCard() {
     <SettingsSection id="account" title={t('settings_account_title')}>
 
       {isLoading ? (
-        <div className="flex flex-col animate-pulse py-2">
-          <div className="flex items-center gap-3 mb-4 w-full max-w-[240px]">
-            <div className="h-8 w-8 rounded-full bg-gray-200 shrink-0" />
+        <div className="flex flex-col gap-5 py-2" aria-busy="true">
+          <div className="flex items-center gap-3">
+            <Skeleton className="size-9 rounded-full" />
             <div className="flex flex-col gap-2">
-              <div className="h-4 w-32 bg-gray-200 rounded" />
-              <div className="h-3 w-16 bg-gray-200 rounded" />
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-3 w-16" />
             </div>
           </div>
-          <div className="h-px w-full bg-gray-200 mb-4" />
-          <div className="flex flex-col gap-2 mb-4 w-full max-w-[240px]">
-            <div className="h-3 w-32 bg-gray-200 rounded" />
-            <div className="h-1.5 w-full bg-gray-200 rounded-full" />
-            <div className="h-3 w-20 bg-gray-200 rounded" />
-          </div>
-          <div className="h-px w-full bg-gray-200 mb-4" />
-          <div className="flex flex-col gap-3 w-full max-w-[240px]">
-            <div className="h-4 w-24 bg-gray-200 rounded" />
-            <div className="h-4 w-28 bg-gray-200 rounded" />
-            <div className="h-4 w-20 bg-gray-200 rounded" />
-          </div>
+          <Skeleton className="h-3 w-60" />
         </div>
-
       ) : !isAuthenticated ? (
-        <button
+        <Button
           onClick={handleLoginClick}
           disabled={isWaitingAuth}
+          aria-busy={isWaitingAuth}
           data-testid="account-sign-in"
-          className="flex items-center gap-3 py-3 w-full text-sm text-gray-700 hover:text-gray-900 transition-colors group cursor-pointer focus:outline-none disabled:opacity-50 text-left"
+          className="mt-2 self-start"
         >
-          {isWaitingAuth ? (
-            <div className="h-4 w-4 animate-spin rounded-full border-2 border-gray-300 border-t-gray-800 ml-0.5" />
-          ) : (
-            <LuLogIn size={18} className="text-gray-700 group-hover:text-gray-900 transition-colors" />
-          )}
-          <span className="font-medium">
-            {isWaitingAuth ? t('settings_account_waiting_auth') : t('settings_account_sign_in')}
-          </span>
-        </button>
-
+          {isWaitingAuth ? <Spinner data-icon="inline-start" /> : <LogInIcon data-icon="inline-start" />}
+          {t(isWaitingAuth ? 'settings_account_waiting_auth' : 'settings_account_sign_in')}
+        </Button>
       ) : isAccountUnavailable ? (
         <div className="flex flex-col" data-testid="account-unavailable">
-          <p className="py-2 text-sm text-gray-500">{t('settings_account_unavailable')}</p>
-          <button
-            type="button"
-            onClick={handleRetry}
-            data-testid="account-retry"
-            className="self-start text-xs font-medium text-gray-900 hover:underline underline-offset-2 focus:outline-none cursor-pointer"
-          >
+          <p className="py-2 type-body text-muted-foreground">{t('settings_account_unavailable')}</p>
+          <Button variant="outline" size="sm" onClick={handleRetry} data-testid="account-retry" className="mb-3 self-start">
             {t('settings_account_retry')}
-          </button>
+          </Button>
 
-          <div className="h-px w-full bg-gray-200 mt-3" />
 
-          <div className="py-1 w-full max-w-[240px]">
+          <div className="flex flex-col items-start">
             <MenuRow
-              icon={<LuLayoutGrid size={18} className="text-gray-700 group-hover:text-gray-900 transition-colors shrink-0" />}
+              icon={<LayoutGridIcon />}
               label={t('settings_account_dashboard')}
               href={websiteDashboardUrl()}
             />
             <MenuRow
-              icon={<LuSettings size={18} className="text-gray-700 group-hover:text-gray-900 transition-colors shrink-0" />}
+              icon={<SettingsIcon />}
               label={t('settings_account_settings')}
               href={websiteAccountUrl()}
             />
             <MenuRow
-              icon={<LuLogOut size={18} className="text-gray-700 group-hover:text-gray-900 transition-colors shrink-0" />}
+              icon={<LogOutIcon />}
               label={t('settings_account_logout')}
               onClick={handleLogout}
             />
@@ -428,11 +406,11 @@ export function AccountSettingsCard() {
       ) : (
         <div className="flex flex-col">
           <IdentityRow href={profileUrl}>
-            <div className="h-8 w-8 rounded-full bg-gray-100 flex items-center justify-center overflow-hidden shrink-0 border border-gray-200">
+            <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
               {userData?.avatar_url ? (
-                <img src={userData.avatar_url} alt={userData.full_name} className="h-full w-full object-cover" />
+                <img src={userData.avatar_url} alt="" className="size-full object-cover" />
               ) : (
-                <span className="text-xs font-semibold text-gray-500">
+                <span aria-hidden="true" className="text-xs font-semibold text-muted-foreground">
                   {getInitials(userData?.full_name)}
                 </span>
               )}
@@ -440,46 +418,36 @@ export function AccountSettingsCard() {
             <div className="min-w-0 flex-1">
               <p
                 data-testid="account-identity-name"
-                className="truncate text-sm font-semibold text-gray-900"
+                className="truncate text-sm font-semibold"
               >
                 {userData?.full_name || t('settings_account_fallback_name')}
               </p>
-              <p className="truncate text-xs text-gray-500">
+              <p className="truncate type-caption text-muted-foreground">
                 {userData?.active_plan_name || t('settings_account_default_plan')}
               </p>
             </div>
           </IdentityRow>
           {!isUsageError && (
             <>
-              <div className="h-px w-full bg-gray-200" />
 
-              <div className="py-3 w-full max-w-[240px]">
+              <div className="w-full max-w-60 py-2">
                 {isUsageLoading ? (
-                  <div className="flex flex-col gap-2 animate-pulse">
-                    <div className="h-3 w-32 bg-gray-200 rounded" />
-                    <div className="h-1.5 w-full bg-gray-200 rounded-full" />
-                    <div className="h-3 w-20 bg-gray-200 rounded" />
-                  </div>
+                  <Skeleton className="h-3 w-full" />
                 ) : (
                   <>
                     <UsageSummary>
-                      <p className="mb-2 text-xs font-medium text-gray-900">
+                      <p className="mb-2 type-caption font-medium">
                         {t('settings_account_tokens_used', [
                           formatNumber(tokensUsed),
                           formatNumber(tokensLimit),
                         ])}
                       </p>
-                      <div className="h-1.5 w-full rounded-full bg-gray-100 overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-teal-500 transition-all"
-                          style={{ width: `${usedPercent}%` }}
-                        />
-                      </div>
+                      <Progress value={usedPercent} aria-label={t('settings_account_title')} />
                     </UsageSummary>
                     {isRestricted ? (
                       <span
                         aria-disabled="true"
-                        className="mt-2 inline-block text-xs font-medium text-gray-500 cursor-not-allowed"
+                        className="mt-2 inline-block cursor-not-allowed type-caption font-medium text-muted-foreground"
                       >
                         {ctaLabel}
                       </span>
@@ -496,16 +464,15 @@ export function AccountSettingsCard() {
             </>
           )}
 
-          <div className="h-px w-full bg-gray-200" />
 
-          <div className="py-1 w-full max-w-[240px]">
+          <div className="flex flex-col items-start">
             <MenuRow
-              icon={<LuLayoutGrid size={18} className="text-gray-700 group-hover:text-gray-900 transition-colors shrink-0" />}
+              icon={<LayoutGridIcon />}
               label={t('settings_account_dashboard')}
               href={websiteDashboardUrl()}
             />
             <MenuRow
-              icon={<LuSettings size={18} className="text-gray-700 group-hover:text-gray-900 transition-colors shrink-0" />}
+              icon={<SettingsIcon />}
               label={t('settings_account_settings')}
               href={websiteAccountUrl()}
             />
@@ -513,14 +480,14 @@ export function AccountSettingsCard() {
                 let users start deleting one from inside it, so the Safari build has to carry this row. */}
             {import.meta.env.SAFARI && (
               <MenuRow
-                icon={<LuTrash2 size={18} className="text-gray-700 group-hover:text-gray-900 transition-colors shrink-0" />}
+                icon={<Trash2Icon />}
                 label={t('settings_account_delete')}
                 href={websiteAccountUrl({ deleteAccount: true })}
                 title={t('settings_account_delete_title')}
               />
             )}
             <MenuRow
-              icon={<LuLogOut size={18} className="text-gray-700 group-hover:text-gray-900 transition-colors shrink-0" />}
+              icon={<LogOutIcon />}
               label={t('settings_account_logout')}
               onClick={handleLogout}
             />

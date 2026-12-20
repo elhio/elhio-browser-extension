@@ -4,6 +4,7 @@ import { t, type MessageKey } from '@/lib/i18n';
 import type { TargetsState } from '@/lib/detection';
 import type { DetectionAction } from '@/lib/settings';
 import { fetchUserProfile, fetchUserSpaces } from '@/lib/api';
+import { SetupStep } from './SetupStep';
 
 const ACTION_LABEL_KEYS: Record<DetectionAction, MessageKey> = {
   mark: 'setup_action_mark_title',
@@ -70,49 +71,27 @@ export function SummaryStep({
     }
   }
 
+  const rows = [
+    [t('setup_summary_account'), userName],
+    [t('setup_summary_targets'), getTargetsString()],
+    [t('setup_summary_action'), t(ACTION_LABEL_KEYS[detectionAction])],
+    [
+      t('setup_summary_default_detection'),
+      t(useDetectorLocalModel ? 'setup_summary_metadata_lens' : 'setup_summary_metadata_only'),
+    ],
+    [t('setup_summary_advanced_verification'), spaceName],
+  ];
+
   return (
-    <div className="animate-in fade-in slide-in-from-right-2 duration-300">
-      <h2 className="mb-2 text-2xl font-extrabold tracking-tight text-gray-900">
-        {t('setup_summary_heading')}
-      </h2>
-      <p className="mb-6 text-sm text-gray-500">
-        {t('setup_summary_subheading')}
-      </p>
-
-      <div className="flex flex-col gap-4 rounded-md border border-gray-200 bg-gray-50 p-5">
-
-        <div className="flex flex-col">
-          <span className="text-xs text-gray-500 uppercase tracking-wide">{t('setup_summary_account')}</span>
-          <span className="text-sm font-semibold text-gray-900">{userName}</span>
-        </div>
-
-        <div className="flex flex-col">
-          <span className="text-xs text-gray-500 uppercase tracking-wide">{t('setup_summary_targets')}</span>
-          <span className="text-sm font-semibold text-gray-900">{getTargetsString()}</span>
-        </div>
-
-        <div className="flex flex-col">
-          <span className="text-xs text-gray-500 uppercase tracking-wide">{t('setup_summary_action')}</span>
-          <span className="text-sm font-semibold text-gray-900">
-            {t(ACTION_LABEL_KEYS[detectionAction])}
-          </span>
-        </div>
-
-        <div className="flex flex-col">
-          <span className="text-xs text-gray-500 uppercase tracking-wide">{t('setup_summary_default_detection')}</span>
-          <span className="text-sm font-semibold text-gray-900">
-            {useDetectorLocalModel
-              ? t('setup_summary_metadata_lens')
-              : t('setup_summary_metadata_only')}
-          </span>
-        </div>
-
-        <div className="flex flex-col">
-          <span className="text-xs text-gray-500 uppercase tracking-wide">{t('setup_summary_advanced_verification')}</span>
-          <span className="text-sm font-semibold text-gray-900">{spaceName}</span>
-        </div>
-
-      </div>
-    </div>
+    <SetupStep title={t('setup_summary_heading')} description={t('setup_summary_subheading')}>
+      <dl className="flex flex-col divide-y">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex flex-col gap-0.5 py-3 first:pt-0 last:pb-0">
+            <dt className="type-caption text-muted-foreground">{label}</dt>
+            <dd className="type-body font-medium">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </SetupStep>
   );
 }
