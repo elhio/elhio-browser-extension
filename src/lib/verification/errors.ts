@@ -64,6 +64,20 @@ function sessionMessage(error: unknown): string | undefined {
   return error instanceof ApiError && error.status === 401 ? error.message : undefined;
 }
 
+/**
+ * The message of a rate limit's refusal, with the wait it names: in seconds under a minute, in whole
+ * minutes from there, as on the website.
+ */
+function tooFastMessage(seconds: number): string {
+  if (seconds < 60) {
+    return seconds === 1 ? t('verify_error_too_fast_one') : t('verify_error_too_fast', String(seconds));
+  }
+  const minutes = Math.ceil(seconds / 60);
+  return minutes === 1
+    ? t('verify_error_too_fast_minutes_one')
+    : t('verify_error_too_fast_minutes', String(minutes));
+}
+
 function reasonOf(error: unknown): VerifyFailure {
   if (isOffline(error)) return 'offline';
   if (error instanceof VerificationError) return error.reason;
@@ -78,12 +92,19 @@ function reasonOf(error: unknown): VerifyFailure {
   return status >= 500 ? 'server' : 'failed';
 }
 
-/** The message, and where the user can fix it, for anything a closer check throws. */
+/**
+ * The message, and where the user can fix it, for anything a closer check throws.
+ *
+ * A 429 with a wait (`retryAfter`) is the rate limit's, which passes by itself, so the message says
+ * when. One without is a quota's, and gets the general limit message.
+ */
 export function describeVerifyError(error: unknown): { error: string; remedy?: VerifyRemedy } {
   const session = sessionMessage(error);
   if (session) return { error: session };
 
   const reason = reasonOf(error);
+  const wait = reason === 'limit' && error instanceof ApiError ? error.retryAfter : undefined;
+  if (wait !== undefined) return { error: tooFastMessage(wait) };
   const remedy = REMEDIES[reason];
   return { error: t(MESSAGE_KEYS[reason]), ...(remedy ? { remedy } : {}) };
 }

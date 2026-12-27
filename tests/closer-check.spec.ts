@@ -18,10 +18,14 @@ interface Api {
   score: number;
   /** Statuses to refuse the next calls of a path with, in order. */
   refuse?: Record<string, number[]>;
+  /** How many reads of the status the rate limit refuses first, each for a second. */
+  limited?: number;
+  /** The seconds the rate limit refuses the next creation for. */
+  tooFast?: number;
 }
 
 /** Answers the API's part of a closer check, and returns the bodies it was sent. */
-async function stubApi(context: BrowserContext, { score, refuse = {} }: Api) {
+async function stubApi(context: BrowserContext, { score, refuse = {}, limited = 0, tooFast = 0 }: Api) {
   const sent: { path: string; body: unknown }[] = [];
   await context.route(`${API_ORIGIN}/**`, (route) => {
     const request = route.request();
@@ -30,6 +34,11 @@ async function stubApi(context: BrowserContext, { score, refuse = {} }: Api) {
       sent.push({ path, body: request.postDataJSON() });
       const refusal = refuse[path]?.shift();
       if (refusal) return route.fulfill(json(refusal, { detail: "Technical English" }));
+      if (path === "/predictions" && tooFast > 0) {
+        const headers = { "retry-after": String(tooFast) };
+        tooFast = 0;
+        return route.fulfill({ ...json(429, { detail: "Technical English" }), headers });
+      }
     }
     switch (path) {
       case "/predictions":
@@ -37,6 +46,12 @@ async function stubApi(context: BrowserContext, { score, refuse = {} }: Api) {
           json(201, { id: "p1", status: "pending_upload", upload_data: { url: `${API_ORIGIN}/upload`, fields: {} } })
         );
       case "/predictions/p1/status":
+        if (limited-- > 0) {
+          return route.fulfill({
+            ...json(429, { detail: "Rate limit exceeded. Try again in 1 seconds." }),
+            headers: { "retry-after": "1" },
+          });
+        }
         return route.fulfill(json(200, { id: "p1", status: "completed" }));
       case "/predictions/p1":
         return route.fulfill(
@@ -241,6 +256,35 @@ test("sharing twice shows the same link", async ({ page, context, serviceWorker 
   expect(shares).toHaveLength(1);
   // 24 hours unless something else is chosen, as on the website
   expect(shares[0]!.body).toMatchObject({ expires_in: 1 });
+});
+
+test("a closer check waits out the rate limit on its status", async ({ page, context, serviceWorker }) => {
+  site = await serveImagePage({ flagged: true });
+  // The check runs on, and is paid for: a read of its status that is refused is made again
+  await stubApi(context, { score: 4, limited: 2 });
+  await openImage(page, serviceWorker, site, true);
+
+  await lookCloser(page).click();
+
+  await expect(page.getByText("Closer verdict 4")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("You've reached your limit", { exact: false })).toHaveCount(0);
+});
+
+test("a rate limit says when the check can be tried again", async ({ page, context, serviceWorker }) => {
+  site = await serveImagePage({ flagged: false });
+  // A wait longer than the extension waits out by itself
+  await stubApi(context, { score: 4, tooFast: 45 });
+  await openImage(page, serviceWorker, site, false);
+  await lookCloser(page).click();
+
+  await expect(
+    page.getByText("That was too many checks at once. Please try again in 45 seconds.")
+  ).toBeVisible();
+  await expect(page.getByText("Technical English")).toHaveCount(0);
+
+  // It passes by itself: the same check can be tried again
+  await lookCloser(page).click();
+  await expect(page.getByText("Closer verdict 4")).toBeVisible();
 });
 
 test("out of tokens leads to where they are sold", async ({ page, context, serviceWorker }) => {
