@@ -1,6 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 
 import { isSessionRejected } from '@/lib/api/accounts';
+import { ApiError } from '@/lib/api/errors';
 
 /**
  * Creates the react-query client used by the extension's React entrypoints
@@ -13,8 +14,12 @@ export function createQueryClient(): QueryClient {
         refetchOnWindowFocus: false,
         // One retry for anything that might succeed on a second attempt. A refused session is not
         // one of those: the API rejects the same token the same way every time, so retrying only
-        // holds the signed-out state behind the backoff
-        retry: (failureCount, error) => !isSessionRejected(error) && failureCount < 1,
+        // holds the signed-out state behind the backoff. Nor is a refusal that names a wait: the
+        // request has waited out a short one already, and a longer one outlasts the backoff
+        retry: (failureCount, error) =>
+          !isSessionRejected(error) &&
+          !(error instanceof ApiError && error.retryAfter !== undefined) &&
+          failureCount < 1,
       },
     },
   });

@@ -16,6 +16,17 @@ const INPUT = { spaceId: 'space-1', userId: 'u1', blob: new Blob(['x'], { type: 
 
 type Answer = (() => Response) | undefined;
 
+/** The rate limit's refusal of a read, with the wait it names, if any. */
+function refusal(retryAfter?: number): Response {
+  return new Response(JSON.stringify({ detail: 'Rate limit exceeded.' }), {
+    status: 429,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(retryAfter === undefined ? {} : { 'Retry-After': String(retryAfter) }),
+    },
+  });
+}
+
 /** Answers every step of a check, with `overrides` for the steps a test is about. */
 function stubApi(overrides: { create?: Answer; upload?: Answer; confirm?: Answer; status?: Answer; detail?: Answer } = {}) {
   const fetchMock = vi.fn(async (input: string | URL | Request) => {
@@ -89,6 +100,57 @@ describe('runImageVerification', () => {
     const blob = new Blob(['x'], { type: 'image/svg+xml' });
     await expect(runImageVerification({ ...INPUT, blob })).rejects.toMatchObject({ reason: 'unsupportedMedia' });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  // The check runs on, and is paid for: a read the rate limit refuses is made again
+  it('keeps waiting when the rate limit refuses a read of the status', async () => {
+    vi.useFakeTimers();
+    await seedSignedIn();
+    const answers = [
+      () => jsonResponse(200, { id: 'p1', status: 'processing' }),
+      // a wait longer than the client waits out by itself
+      () => refusal(30),
+      () => jsonResponse(200, { id: 'p1', status: 'completed' }),
+    ];
+    let reads = 0;
+    stubApi({ status: () => answers[Math.min(reads++, answers.length - 1)]!() });
+
+    const outcome = expect(runImageVerification(INPUT)).resolves.toEqual({
+      predictionId: 'p1',
+      scores: [SCORE],
+    });
+    // the second read comes 300 ms after the first, the third after the 30 s the refusal names
+    await vi.advanceTimersByTimeAsync(29_000);
+    expect(reads).toBe(2);
+    await vi.advanceTimersByTimeAsync(2_000);
+    await outcome;
+
+    expect(reads).toBe(3);
+  });
+
+  it('goes on at its own pace after a refusal that names no wait', async () => {
+    vi.useFakeTimers();
+    await seedSignedIn();
+    let reads = 0;
+    stubApi({
+      status: () => (reads++ === 0 ? refusal() : jsonResponse(200, { id: 'p1', status: 'completed' })),
+    });
+
+    const outcome = expect(runImageVerification(INPUT)).resolves.toMatchObject({ predictionId: 'p1' });
+    await vi.advanceTimersByTimeAsync(400);
+    await outcome;
+
+    expect(reads).toBe(2);
+  });
+
+  it('gives up after two minutes of refused reads, as a check that takes too long', async () => {
+    vi.useFakeTimers();
+    await seedSignedIn();
+    stubApi({ status: () => refusal(60) });
+
+    const outcome = expect(runImageVerification(INPUT)).rejects.toMatchObject({ reason: 'timeout' });
+    await vi.advanceTimersByTimeAsync(126_000);
+    await outcome;
   });
 
   it('gives up after two minutes', async () => {

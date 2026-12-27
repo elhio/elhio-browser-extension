@@ -365,6 +365,20 @@
   "verify_error_out_of_tokens": { "message": "Deine Tokens für diesen Abrechnungszeitraum sind aufgebraucht. Kaufe ein Token-Paket, um weiterzumachen." },
   "verify_error_space_gone": { "message": "Dieser Space ist nicht mehr verfügbar." },
   "verify_error_limit": { "message": "Du hast dein Limit vorerst erreicht. Bitte versuche es in Kürze erneut." },
+  "verify_error_too_fast": {
+    "message": "Das waren zu viele Prüfungen auf einmal. Bitte versuche es in $SECONDS$ Sekunden erneut.",
+    "placeholders": {
+      "seconds": { "content": "$1", "example": "8" }
+    }
+  },
+  "verify_error_too_fast_one": { "message": "Das waren zu viele Prüfungen auf einmal. Bitte versuche es in 1 Sekunde erneut." },
+  "verify_error_too_fast_minutes": {
+    "message": "Das waren zu viele Prüfungen auf einmal. Bitte versuche es in $MINUTES$ Minuten erneut.",
+    "placeholders": {
+      "minutes": { "content": "$1", "example": "2" }
+    }
+  },
+  "verify_error_too_fast_minutes_one": { "message": "Das waren zu viele Prüfungen auf einmal. Bitte versuche es in 1 Minute erneut." },
   "verify_error_server": { "message": "Auf unserer Seite ist etwas schiefgelaufen. Bitte versuche es gleich noch einmal." },
   "verify_error_upload": { "message": "Der Upload wurde nicht abgeschlossen. Bitte versuche es erneut." },
   "verify_error_image": { "message": "Elhio konnte dieses Bild nicht von der Website laden." },

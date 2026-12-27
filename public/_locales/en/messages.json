@@ -365,6 +365,20 @@
   "verify_error_out_of_tokens": { "message": "You're out of tokens for this billing cycle. Buy a token bundle to keep going." },
   "verify_error_space_gone": { "message": "This space isn't available anymore." },
   "verify_error_limit": { "message": "You've reached your limit for now. Please try again shortly." },
+  "verify_error_too_fast": {
+    "message": "That was too many checks at once. Please try again in $SECONDS$ seconds.",
+    "placeholders": {
+      "seconds": { "content": "$1", "example": "8" }
+    }
+  },
+  "verify_error_too_fast_one": { "message": "That was too many checks at once. Please try again in 1 second." },
+  "verify_error_too_fast_minutes": {
+    "message": "That was too many checks at once. Please try again in $MINUTES$ minutes.",
+    "placeholders": {
+      "minutes": { "content": "$1", "example": "2" }
+    }
+  },
+  "verify_error_too_fast_minutes_one": { "message": "That was too many checks at once. Please try again in 1 minute." },
   "verify_error_server": { "message": "Something went wrong on our side. Please try again in a moment." },
   "verify_error_upload": { "message": "The upload didn't finish. Please try again." },
   "verify_error_image": { "message": "Elhio couldn't load this image from the website." },

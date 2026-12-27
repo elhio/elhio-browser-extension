@@ -1,3 +1,4 @@
+import { delay } from '@/lib/net/delay';
 import { VerificationError, type VerifyFailure } from '@/lib/verification/errors';
 import { fetchWithAuth, postWithAuth } from './client';
 import { ApiError } from './errors';
@@ -154,8 +155,6 @@ const POLL_LIMIT_MS = 120_000;
 export const pollDelay = (polls: number): number =>
   Math.min(300 * 1.5 ** Math.max(polls - 1, 0), 5000);
 
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
 /** Names the reason of an API error whose status would be read wrongly at this step of a check. */
 async function namingErrors<T>(
   step: Promise<T>,
@@ -169,17 +168,44 @@ async function namingErrors<T>(
   }
 }
 
-/** Polls a prediction's status until it completes, or throws on failure/timeout. */
+/**
+ * Reads a prediction's status. A 429, or a 503 that names a wait, refused only the read: the check
+ * runs on, and is paid for, so it isn't thrown and the poll reads again.
+ *
+ * @returns The status, or for such a refusal none and the wait it names, if any (`retryAfter`)
+ */
+async function readStatus(
+  predictionId: string
+): Promise<{ status: PredictionStatus | undefined; retryAfter?: number }> {
+  try {
+    return { status: (await getPredictionStatus(predictionId)).status };
+  } catch (error) {
+    if (
+      error instanceof ApiError &&
+      (error.status === 429 || (error.status === 503 && error.retryAfter !== undefined))
+    ) {
+      return { status: undefined, retryAfter: error.retryAfter };
+    }
+    throw error;
+  }
+}
+
+/**
+ * Polls a prediction's status until it completes, or throws on failure/timeout. After a refused read
+ * the next one waits the `Retry-After` it names, else the usual {@link pollDelay}; no wait runs past
+ * {@link POLL_LIMIT_MS}.
+ */
 async function pollPredictionUntilDone(predictionId: string): Promise<void> {
   const deadline = Date.now() + POLL_LIMIT_MS;
 
   for (let polls = 1; Date.now() < deadline; polls++) {
-    const { status } = await getPredictionStatus(predictionId);
+    const { status, retryAfter } = await readStatus(predictionId);
     if (status === 'completed') return;
     if (status === 'failed' || status === 'canceled') {
       throw new VerificationError('failed', { cause: status });
     }
-    await delay(pollDelay(polls));
+    const wait = retryAfter === undefined ? pollDelay(polls) : retryAfter * 1000;
+    await delay(Math.min(wait, Math.max(deadline - Date.now(), 0)));
   }
 
   throw new VerificationError('timeout');
